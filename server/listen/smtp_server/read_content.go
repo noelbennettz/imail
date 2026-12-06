@@ -62,10 +62,11 @@ func (s *Session) Data(r io.Reader) error {
 	// Receiving vs. sending: any authenticated session is treated as outbound.
 	if s.Ctx.UserID > 0 {
 		account, fromDomain := email.From.GetDomainAccount()
-		if account != ctx.UserAccount && !ctx.IsAdmin {
+		isAlias := config.Instance.IsAliasOf(email.From.EmailAddress, ctx.UserAccount)
+		if account != ctx.UserAccount && !ctx.IsAdmin && !isAlias {
 			return oerrors.New("No Auth")
 		}
-		if ctx.UserDomain != "" && !strings.EqualFold(fromDomain, ctx.UserDomain) {
+		if ctx.UserDomain != "" && !strings.EqualFold(fromDomain, ctx.UserDomain) && !isAlias {
 			return oerrors.New("No Auth: sender domain does not belong to this mailbox")
 		}
 

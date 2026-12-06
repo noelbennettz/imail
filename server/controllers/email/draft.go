@@ -68,10 +68,11 @@ func draftSender(ctx *context.Context, from user) (parsemail.User, bool) {
 		return parsemail.User{}, false
 	}
 	if !ctx.IsAdmin {
-		if !strings.EqualFold(parts[0], ctx.UserAccount) {
+		isAlias := config.Instance.IsAliasOf(from.Email, ctx.UserAccount)
+		if !strings.EqualFold(parts[0], ctx.UserAccount) && !isAlias {
 			return parsemail.User{}, false
 		}
-		if ctx.UserDomain != "" && !strings.EqualFold(parts[1], ctx.UserDomain) {
+		if ctx.UserDomain != "" && !strings.EqualFold(parts[1], ctx.UserDomain) && !isAlias {
 			return parsemail.User{}, false
 		}
 	}

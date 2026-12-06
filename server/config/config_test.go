@@ -29,6 +29,51 @@ func TestApplyDefaultsNormalizesNetworkModes(t *testing.T) {
 	}
 }
 
+func TestApplyDefaultsNormalizesRouting(t *testing.T) {
+	cfg := &Config{
+		Aliases: map[string][]string{
+			" Info@Example.COM ": {" Neo ", "neo", "", "TRINITY"},
+			"info@example.com":   {"bob"},
+			"not-an-address":     {"neo"},
+			"":                   {"neo"},
+		},
+		CatchAll: map[string]string{
+			"Second.Example": " Inbox ",
+			"":               "neo",
+		},
+	}
+	cfg.ApplyDefaults()
+
+	// Two spellings of the same alias merge instead of one silently winning,
+	// and duplicates and empty targets are dropped.
+	targets := cfg.AliasTargets("info", "example.com")
+	want := []string{"neo", "trinity", "bob"}
+	if len(targets) != len(want) {
+		t.Fatalf("targets = %v, want %v", targets, want)
+	}
+	for i, target := range want {
+		if targets[i] != target {
+			t.Fatalf("targets[%d] = %q, want %q", i, targets[i], target)
+		}
+	}
+	if got := cfg.AliasTargets("not-an-address", "example.com"); len(got) != 0 {
+		t.Fatalf("an address without @ became an alias: %v", got)
+	}
+	if got := cfg.CatchAllAccount("second.example"); got != "inbox" {
+		t.Fatalf("catch-all = %q", got)
+	}
+	if got := cfg.CatchAllAccount("unknown.example"); got != "" {
+		t.Fatalf("catch-all for an unconfigured domain = %q", got)
+	}
+
+	if !cfg.IsAliasOf("INFO@example.com", "Trinity") {
+		t.Fatal("IsAliasOf should be case-insensitive on both sides")
+	}
+	if cfg.IsAliasOf("info@example.com", "inbox") {
+		t.Fatal("IsAliasOf accepted an account that is not a target")
+	}
+}
+
 func TestApplyDefaultsKeepsFailedSigninLimitOn(t *testing.T) {
 	// A config.json written before the setting existed has no field; the
 	// decoded pointer is nil and the protection must stay on.

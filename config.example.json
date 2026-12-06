@@ -24,5 +24,12 @@
   "dnsApiToken": "",
   "domainCertificates": {},
   "defaultQuotaMB": 1024,
-  "limitFailedSignins": true
+  "limitFailedSignins": true,
+  "trashRetentionDays": 0,
+  "aliases": {
+    "info@example.com": ["sales", "support"]
+  },
+  "catchAll": {
+    "example.net": "sales"
+  }
 }

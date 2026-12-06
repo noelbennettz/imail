@@ -77,11 +77,14 @@ func Send(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 			response.NewErrorResponse(response.ParamsError, "params error", "").FPrint(w)
 			return
 		}
-		if !ctx.IsAdmin && infos[0] != ctx.UserAccount {
+		// An alias belongs to the mailbox it delivers to, so its owner may send
+		// from it. This is also what keeps SPF/DKIM alignment honest: the server
+		// signs the alias domain, which it hosts.
+		if !ctx.IsAdmin && !strings.EqualFold(infos[0], ctx.UserAccount) && !config.Instance.IsAliasOf(reqData.From.Email, ctx.UserAccount) {
 			response.NewErrorResponse(response.ParamsError, "params error", "").FPrint(w)
 			return
 		}
-		if !ctx.IsAdmin && ctx.UserDomain != "" && !strings.EqualFold(infos[1], ctx.UserDomain) {
+		if !ctx.IsAdmin && ctx.UserDomain != "" && !strings.EqualFold(infos[1], ctx.UserDomain) && !config.Instance.IsAliasOf(reqData.From.Email, ctx.UserAccount) {
 			response.NewErrorResponse(response.ParamsError, "sender domain is not assigned to this mailbox", "").FPrint(w)
 			return
 		}

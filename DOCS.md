@@ -46,6 +46,10 @@ shortest install path; this file is the reference for everything else.
 - **ACME certificates** (for example Let's Encrypt) issued over HTTP-01 or
   DNS-01, with manual TXT records or a Cloudflare API token. You can also upload
   a certificate.
+- **Aliases and a catch-all per domain**, configured in the configuration file:
+  `info@example.com` can deliver to several mailboxes, and one mailbox can collect
+  everything addressed to a domain that does not exist. The owner of an alias can
+  also send from it, which is what makes a shared address usable.
 - **DKIM signing**, SPF checking and a DMARC lookup on inbound mail. When a
   sender's domain publishes `p=reject` or `p=quarantine` and both SPF and DKIM
   fail, the message goes to Junk with the reason attached. `spamFilterLevel`
@@ -130,7 +134,9 @@ feature is missing instead of leaving you to file a bug about it.
   a message is queued; scheduled sending is not implemented, and the column is
   reserved for a future release.
 - **No shared mailboxes or delegation.** Every mailbox belongs to one account;
-  the administration console can create accounts but cannot share one.
+  the administration console can create accounts but cannot share one. Aliases
+  cover the "one address, several people" case by delivering a copy to each
+  target; they are not a mailbox that several people sign in to.
 
 ## Installation
 
@@ -643,7 +649,13 @@ before editing it; it is written atomically with mode `0600`.
   "defaultQuotaMB": 1024,          // 0 = unlimited
   "trashRetentionDays": 0,         // 0 = keep trashed mail until deleted by hand
   "limitFailedSignins": true,      // false disables the failed sign-in limiter
-  "spamFilterLevel": 0             // 0 off; 1 SPF+DKIM fail; 2 SPF fail; 3 DKIM fail
+  "spamFilterLevel": 0,            // 0 off; 1 SPF+DKIM fail; 2 SPF fail; 3 DKIM fail
+  "aliases": {                     // full address -> accounts that receive it
+    "info@example.com": ["sales", "support"]
+  },
+  "catchAll": {                    // domain -> account for unknown recipients
+    "example.net": "sales"
+  }
 }
 ```
 
@@ -665,6 +677,21 @@ Notes:
   trash timestamp are removed, so mail that was already in Trash when you
   upgrade stays until you empty it. Set it only if you want trash to expire;
   `0` keeps every trashed message.
+- `aliases` maps a full address to the accounts that also receive its mail. The
+  domain is part of the key: `info@a.example` and `info@b.example` are different
+  aliases even when they list the same accounts. An alias target keeps receiving
+  mail addressed at the alias domain even when the mailbox is bound to another
+  domain, because the alias is an explicit routing decision. Mailboxes that do
+  not exist are not created by an alias; the targets must be real accounts.
+- `catchAll` maps a domain to the account that receives mail for recipients that
+  do not exist in that domain. It is checked after the real mailboxes, so it
+  never shadows one, and a disabled mailbox is skipped. Without a catch-all, mail
+  for an unknown recipient is dropped or handed to the administrator according to
+  `spamFilterLevel`.
+- The owner of an alias may send from it — from the webmail and over SMTP
+  submission — because the alias belongs to the mailbox it delivers to. The
+  server signs with the alias domain's DKIM key, which it hosts, so SPF and DKIM
+  stay aligned. Nobody else may use it as a sender address.
 - `spamFilterLevel` only decides what happens to mail for unknown recipients:
   when the configured SPF/DKIM condition fails, iMail drops that mail instead of
   handing it to an administrator. It does not affect mail for existing mailboxes;

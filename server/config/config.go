@@ -67,6 +67,13 @@ type Config struct {
 	// TrashRetentionDays purges messages that sat in Trash for that many days.
 	// 0 keeps trashed mail until someone empties Trash by hand.
 	TrashRetentionDays int `json:"trashRetentionDays"`
+	// Aliases maps a full address ("info@example.com") to the accounts that
+	// receive its mail. It is edited in the configuration file: an alias is
+	// routing, not mailbox state, and changing it should be a deliberate act.
+	Aliases map[string][]string `json:"aliases"`
+	// CatchAll maps a domain to the account that receives mail for recipients
+	// that do not exist in that domain.
+	CatchAll map[string]string `json:"catchAll"`
 	// LimitFailedSignins bounds failed authentications: five failures within
 	// fifteen minutes block the source address for fifteen minutes, and an
 	// account is only blocked when many distinct addresses keep failing
@@ -132,6 +139,87 @@ func normalizeDomainName(domain string) string {
 }
 
 // ApplyDefaults normalizes optional settings loaded from JSON.
+// normalizeRouting lower-cases alias addresses, drops targets that are empty,
+// and keeps only one entry per address so a hand-written file cannot produce
+// duplicates or case-mismatched lookups.
+func (c *Config) normalizeRouting() {
+	aliases := make(map[string][]string, len(c.Aliases))
+	for address, targets := range c.Aliases {
+		address = strings.ToLower(strings.TrimSpace(address))
+		if address == "" || !strings.Contains(address, "@") {
+			continue
+		}
+		seen := map[string]struct{}{}
+		clean := append([]string{}, aliases[address]...)
+		for _, existing := range clean {
+			seen[existing] = struct{}{}
+		}
+		// Two spellings of the same address merge instead of the later one
+		// silently winning: the file is hand-written, and losing a recipient is
+		// worse than a longer list.
+		for _, target := range targets {
+			target = strings.ToLower(strings.TrimSpace(target))
+			if target == "" {
+				continue
+			}
+			if _, exists := seen[target]; exists {
+				continue
+			}
+			seen[target] = struct{}{}
+			clean = append(clean, target)
+		}
+		if len(clean) > 0 {
+			aliases[address] = clean
+		}
+	}
+	c.Aliases = aliases
+
+	catchAll := make(map[string]string, len(c.CatchAll))
+	for domain, account := range c.CatchAll {
+		domain = normalizeDomainName(domain)
+		account = strings.ToLower(strings.TrimSpace(account))
+		if domain == "" || account == "" {
+			continue
+		}
+		catchAll[domain] = account
+	}
+	c.CatchAll = catchAll
+}
+
+// AliasTargets returns the accounts that should also receive mail addressed to
+// this account at this domain. Both arguments are lower-cased by the caller.
+func (c *Config) AliasTargets(account, domain string) []string {
+	if c == nil || len(c.Aliases) == 0 {
+		return nil
+	}
+	return c.Aliases[account+"@"+domain]
+}
+
+// CatchAllAccount returns the mailbox that receives mail for unknown
+// recipients in this domain, or "" when the domain has none.
+func (c *Config) CatchAllAccount(domain string) string {
+	if c == nil || len(c.CatchAll) == 0 {
+		return ""
+	}
+	return c.CatchAll[strings.ToLower(domain)]
+}
+
+// IsAliasOf reports whether the address is an alias that delivers to the
+// account, which is what lets a mailbox send mail from its own alias.
+func (c *Config) IsAliasOf(address, account string) bool {
+	if c == nil {
+		return false
+	}
+	address = strings.ToLower(strings.TrimSpace(address))
+	account = strings.ToLower(strings.TrimSpace(account))
+	for _, target := range c.Aliases[address] {
+		if target == account {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Config) ApplyDefaults() {
 	c.ListenMode = netutil.NormalizeMode(c.ListenMode)
 	c.EgressMode = netutil.NormalizeMode(c.EgressMode)
@@ -166,6 +254,7 @@ func (c *Config) ApplyDefaults() {
 		}
 	}
 	c.Domains = domains
+	c.normalizeRouting()
 
 	if c.LimitFailedSignins == nil {
 		enabled := true
