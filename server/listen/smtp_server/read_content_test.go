@@ -2,6 +2,10 @@ package smtp_server
 
 import (
 	"bytes"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
 	"net"
 	"net/netip"
 	"os"
@@ -16,6 +20,41 @@ import (
 	"github.com/noelbennettz/imail/utils/context"
 	log "github.com/sirupsen/logrus"
 )
+
+// testDKIMPath returns the repository's DKIM key when it exists, and otherwise
+// writes a throwaway key to a temporary directory.
+//
+// These tests need a usable signing key, not the deployment's: hard-coding the
+// repository path made the package unrunnable wherever the key is absent (CI,
+// a fresh clone), which is the case for anyone who did not run the server here.
+func testDKIMPath() string {
+	repoKey := filepath.Join(config.ROOT_PATH, "config", "dkim", "dkim.priv")
+	if _, err := os.Stat(repoKey); err == nil {
+		return repoKey
+	}
+	dir, err := os.MkdirTemp("", "imail-test-dkim")
+	if err != nil {
+		return repoKey
+	}
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return repoKey
+	}
+	encoded, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		return repoKey
+	}
+	path := filepath.Join(dir, "dkim.priv")
+	file, err := os.Create(path)
+	if err != nil {
+		return repoKey
+	}
+	defer file.Close()
+	if err := pem.Encode(file, &pem.Block{Type: "PRIVATE KEY", Bytes: encoded}); err != nil {
+		return repoKey
+	}
+	return path
+}
 
 func testInit() {
 	// Set the log format to json
@@ -44,7 +83,7 @@ func testInit() {
 	config.Instance.Domain = "domain.com"
 	config.Instance.Domains = []string{"domain.com"}
 	config.Instance.WebDomain = "mail.domain.com"
-	config.Instance.DkimPrivateKeyPath = filepath.Join(config.ROOT_PATH, "config", "dkim", "dkim.priv")
+	config.Instance.DkimPrivateKeyPath = testDKIMPath()
 	config.Instance.DbType = config.DBTypeSQLite
 	config.Instance.DbDSN = filepath.Join(config.ROOT_PATH, "config", "imail_temp.db")
 
