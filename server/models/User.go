@@ -1,9 +1,11 @@
 package models
 
 type User struct {
-	ID          int    `xorm:"id unsigned int not null pk autoincr"`
-	Account     string `xorm:"varchar(20) notnull unique comment('account login name')"`
-	Name        string `xorm:"varchar(10) notnull comment('user name')"`
+	ID      int    `xorm:"id unsigned int not null pk autoincr"`
+	Account string `xorm:"varchar(20) notnull unique comment('account login name')"`
+	Name    string `xorm:"varchar(64) notnull comment('user name')"`
+	// Signature is appended to a new message by the composer, as HTML.
+	Signature   string `xorm:"signature text comment('signature appended to new messages')" json:"signature"`
 	Password    string `xorm:"varchar(255) notnull comment('login password, PBKDF2-HMAC-SHA256')" json:"-"`
 	Disabled    int    `xorm:"disabled unsigned int not null default(0) comment('0 enabled, 1 disabled')"`
 	IsAdmin     int    `xorm:"is_admin unsigned int not null default(0) comment('0 not admin, 1 admin')"`

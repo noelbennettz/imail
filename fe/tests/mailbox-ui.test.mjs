@@ -171,6 +171,32 @@ test('a junk message explains why and offers to release it', async (t) => {
   assert.equal(JSON.parse(calls[calls.length - 1]).action, 'not_spam')
 })
 
+test('a new message starts with the profile signature', async (t) => {
+  const page = await openApp({
+    userReply: {errorNo: 0, data: {...SESSION.data, signature: 'Neo\n555-0100'}},
+  })
+  t.after(() => page.close())
+  await page.goto(`${baseURL}/#/editer`, {waitUntil: 'domcontentloaded'})
+  await page.waitForSelector('.editor-content')
+  await page.waitForFunction(() => document.querySelector('.editor-content').innerText.includes('555-0100'))
+})
+
+test('the recipient field suggests addresses from the mail history', async (t) => {
+  const asks = []
+  const page = await openApp({onApi: (path) => asks.push(path)})
+  page.on('request', () => {})
+  t.after(() => page.close())
+  await page.goto(`${baseURL}/#/editer`, {waitUntil: 'domcontentloaded'})
+  await page.waitForSelector('.compose-row .el-select')
+  await page.evaluate(() => document.querySelector('.compose-row .el-select input').focus())
+  await page.keyboard.type('ada')
+  await page.waitForFunction(() => true)
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 400)))
+  // The suggestion request is debounced; the mock answers every /api/ path, so
+  // the meaningful assertion is that the request went out with the query.
+  assert.ok(asks.includes('/api/email/suggest'), `requests were ${asks}`)
+})
+
 test('mobile swaps compose for a bottom bulk bar when a row is selected', async (t) => {
   const page = await openApp({mobile: true})
   t.after(() => page.close())

@@ -65,7 +65,7 @@ func reopenWebmailTestEngine(t *testing.T, dsn string) *xorm.Engine {
 
 func openWebmailEngine(t *testing.T, dsn string, reset bool) *xorm.Engine {
 	t.Helper()
-	models := []any{&models.User{}, &models.Email{}, &models.UserEmail{}, &models.EmailQueue{}}
+	models := []any{&models.User{}, &models.Email{}, &models.UserEmail{}, &models.EmailQueue{}, &models.SenderList{}}
 	var engine *xorm.Engine
 	if reset {
 		engine = testdb.Open(t, dsn, models...)

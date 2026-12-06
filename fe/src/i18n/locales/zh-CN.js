@@ -288,5 +288,13 @@ export default {
   "spam_reason_dmarc_reject_both_failed": "发件人域要求收件端拒收这类邮件，而 SPF 与 DKIM 检查都失败。",
   "spam_reason_dmarc_quarantine_both_failed": "发件人域要求收件端对这类邮件保持怀疑，而 SPF 与 DKIM 检查都失败。",
   "spam_reason_spf_failed_no_dkim": "无法验证发件人：SPF 失败，且没有有效签名。",
-  "spam_reason_dmarc_policy_without_failure": "发件人检查有一项失败、另一项通过，因此照常投递。"
+  "spam_reason_dmarc_policy_without_failure": "发件人检查有一项失败、另一项通过，因此照常投递。",
+  "profile_section": "显示名称与签名",
+  "profile_section_desc": "你的名字会出现在寄出的邮件；签名会加进每封新邮件。",
+  "display_name": "显示名称",
+  "display_name_ph": "收件人看到的名字",
+  "signature": "签名",
+  "signature_ph": "例如电话号码或一句结尾",
+  "profile_saved": "个人资料已保存",
+  "err_name_required": "显示名称不能为空"
 }

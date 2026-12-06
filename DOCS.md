@@ -54,6 +54,10 @@ shortest install path; this file is the reference for everything else.
   the signals that fired, the webmail shows them in a banner, and two buttons —
   *Report spam* and *Not spam* — move the message and remember that sender for
   that mailbox (block or allow), overriding what the server measured.
+- **A signature and a display name of your own.** Each mailbox owner sets both
+  in the settings page; the signature is appended to a new message, never to a
+  reply, and the composer suggests recipients from the addresses the mailbox has
+  already written to or received from.
 - **Material 3 web UI**: light/dark/system themes, responsive mobile layout,
   search, conversation grouping, message view, reply, reply-all, forward and
   attachment download.
@@ -440,6 +444,13 @@ The mailbox supports:
   address and the display name; attachment names are not searched.
 - Conversation mode with subject normalization across `Re:`, `Fwd:`, localized
   reply/forward prefixes and multiple folders.
+- Compose: the **To**, **Cc** and **Bcc** fields suggest addresses from the
+  mailbox's own history — senders of received mail and recipients of sent mail,
+  most recent first, matched on address and display name. There is no address
+  book yet, so a typo-free new address has to be typed once.
+- Signature: set in **Settings → Security**, appended as plain text (newlines
+  preserved) to a new message only. A reply, a forward and a restored draft keep
+  the body they already have.
 - Reply, reply-all and forward with quoted original content.
 - Attachments: inline images are served inline with the header
   `Content-Security-Policy: sandbox`; every other attachment is sent as
@@ -507,6 +518,10 @@ settings icon. The page is split into personal settings and administration.
   The account display is on this page so it is visible on both desktop and
   mobile. Password changes revoke all existing sessions, including the current
   one; sign in again afterwards.
+- **Display name and signature** — the owner edits their own display name (up to
+  64 characters, so a full name fits) and a plain-text signature. The signature
+  is stored as text and turned into simple HTML only when it is inserted into a
+  new message, so what the box shows after a reload is what was typed.
 - **Folders** — create, rename and delete the user’s mail folders.
 - **Rules** — match on sender, subject, recipients, text, HTML or content and
   read, move, delete or forward. Forward targets are validated as email

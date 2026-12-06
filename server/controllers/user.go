@@ -201,7 +201,52 @@ func Info(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 		"domain":     ctx.UserDomain,
 		"quota":      self.Quota,
 		"quota_used": used,
+		"signature":  self.Signature,
 	}).FPrint(w)
+}
+
+type profileRequest struct {
+	Name      string `json:"name"`
+	Signature string `json:"signature"`
+}
+
+// UpdateProfile lets a mailbox owner change their own display name and
+// signature. Both are their own data; the account name, the domain and the
+// quota stay administrator decisions.
+func UpdateProfile(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
+	body, err := io.ReadAll(req.Body)
+	if err != nil {
+		response.NewErrorResponse(response.ParamsError, "params error", err.Error()).FPrint(w)
+		return
+	}
+	var reqData profileRequest
+	if err := json.Unmarshal(body, &reqData); err != nil {
+		response.NewErrorResponse(response.ParamsError, "params error", err.Error()).FPrint(w)
+		return
+	}
+	name := strings.TrimSpace(reqData.Name)
+	if name == "" {
+		response.NewErrorResponse(response.ParamsError, "name is required", "").FPrint(w)
+		return
+	}
+	if len([]rune(name)) > 64 {
+		response.NewErrorResponse(response.ParamsError, "name is too long", "").FPrint(w)
+		return
+	}
+	// A signature is HTML that the composer inserts; the same ceiling as a mail
+	// body keeps one profile from owning most of the database.
+	if len(reqData.Signature) > 32*1024 {
+		response.NewErrorResponse(response.ParamsError, "signature is too long", "").FPrint(w)
+		return
+	}
+
+	if _, err := db.Instance.Table(&models.User{}).Where("id = ?", ctx.UserID).
+		Cols("name", "signature").Update(map[string]any{"name": name, "signature": reqData.Signature}); err != nil {
+		log.WithContext(ctx).Errorf("update profile: %v", err)
+		response.NewErrorResponse(response.ServerError, err.Error(), "").FPrint(w)
+		return
+	}
+	response.NewSuccessResponse(map[string]any{"name": name, "signature": reqData.Signature}).FPrint(w)
 }
 
 func EditUser(ctx *context.Context, w http.ResponseWriter, req *http.Request) {

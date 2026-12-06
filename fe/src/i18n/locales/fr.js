@@ -288,5 +288,13 @@ export default {
   "spam_reason_dmarc_reject_both_failed": "Le domaine de l'expéditeur demande de rejeter ces messages, et les contrôles SPF et DKIM ont tous deux échoué.",
   "spam_reason_dmarc_quarantine_both_failed": "Le domaine de l'expéditeur demande de se méfier de ces messages, et les contrôles SPF et DKIM ont tous deux échoué.",
   "spam_reason_spf_failed_no_dkim": "L'expéditeur n'a pas pu être vérifié : SPF a échoué et il n'y a pas de signature valide.",
-  "spam_reason_dmarc_policy_without_failure": "Un contrôle de l'expéditeur a échoué mais l'autre a réussi, le message a donc été livré."
+  "spam_reason_dmarc_policy_without_failure": "Un contrôle de l'expéditeur a échoué mais l'autre a réussi, le message a donc été livré.",
+  "profile_section": "Nom affiché et signature",
+  "profile_section_desc": "Votre nom apparaît dans les messages que vous envoyez ; la signature est ajoutée à chaque nouveau message.",
+  "display_name": "Nom affiché",
+  "display_name_ph": "Le nom que voient vos destinataires",
+  "signature": "Signature",
+  "signature_ph": "Par exemple votre numéro de téléphone ou une formule",
+  "profile_saved": "Profil enregistré",
+  "err_name_required": "Un nom affiché est requis"
 }

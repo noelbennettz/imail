@@ -288,5 +288,13 @@ export default {
   "spam_reason_dmarc_reject_both_failed": "The sender's domain asks receivers to reject mail like this, and both the SPF and DKIM checks failed.",
   "spam_reason_dmarc_quarantine_both_failed": "The sender's domain asks receivers to be suspicious of mail like this, and both the SPF and DKIM checks failed.",
   "spam_reason_spf_failed_no_dkim": "The sender could not be verified: SPF failed and there is no valid signature.",
-  "spam_reason_dmarc_policy_without_failure": "One sender check failed, but the other passed, so it was delivered."
+  "spam_reason_dmarc_policy_without_failure": "One sender check failed, but the other passed, so it was delivered.",
+  "profile_section": "Display name and signature",
+  "profile_section_desc": "Your name appears in the messages you send; the signature is added to every new message.",
+  "display_name": "Display name",
+  "display_name_ph": "The name your recipients see",
+  "signature": "Signature",
+  "signature_ph": "For example your phone number or a closing line",
+  "profile_saved": "Profile saved",
+  "err_name_required": "A display name is required"
 }

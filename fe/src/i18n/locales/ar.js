@@ -288,5 +288,13 @@ export default {
   "spam_reason_dmarc_reject_both_failed": "يطلب نطاق المرسل من المستقبلين رفض مثل هذه الرسائل، وقد فشل فحصا SPF وDKIM معًا.",
   "spam_reason_dmarc_quarantine_both_failed": "يطلب نطاق المرسل من المستقبلين الحذر من مثل هذه الرسائل، وقد فشل فحصا SPF وDKIM معًا.",
   "spam_reason_spf_failed_no_dkim": "تعذّر التحقق من المرسل: فشل SPF ولا يوجد توقيع صالح.",
-  "spam_reason_dmarc_policy_without_failure": "فشل أحد فحوص المرسل ونجح الآخر، لذلك سُلّمت الرسالة."
+  "spam_reason_dmarc_policy_without_failure": "فشل أحد فحوص المرسل ونجح الآخر، لذلك سُلّمت الرسالة.",
+  "profile_section": "الاسم المعروض والتوقيع",
+  "profile_section_desc": "يظهر اسمك في الرسائل التي ترسلها، ويُضاف التوقيع إلى كل رسالة جديدة.",
+  "display_name": "الاسم المعروض",
+  "display_name_ph": "الاسم الذي يراه المستلمون",
+  "signature": "التوقيع",
+  "signature_ph": "مثل رقم هاتفك أو عبارة ختامية",
+  "profile_saved": "تم حفظ الملف الشخصي",
+  "err_name_required": "الاسم المعروض مطلوب"
 }

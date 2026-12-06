@@ -60,8 +60,13 @@
             <el-select 
               v-model="ruleForm.receivers" 
               multiple filterable allow-create :reserve-keyword="false" 
+              :filter-method="querySuggestions"
               :placeholder="lang.recipients_ph"
-            ></el-select>
+            >
+              <el-option v-for="item in suggestions" :key="item.address"
+                         :label="item.name ? `${item.name} <${item.address}>` : item.address"
+                         :value="item.address"/>
+            </el-select>
           </el-form-item>
         </div>
 
@@ -71,8 +76,13 @@
             <el-select 
               v-model="ruleForm.cc" 
               multiple filterable allow-create :reserve-keyword="false" 
+              :filter-method="querySuggestions"
               :placeholder="lang.cc_ph"
-            ></el-select>
+            >
+              <el-option v-for="item in suggestions" :key="item.address"
+                         :label="item.name ? `${item.name} <${item.address}>` : item.address"
+                         :value="item.address"/>
+            </el-select>
           </el-form-item>
         </div>
 
@@ -82,8 +92,13 @@
             <el-select 
               v-model="ruleForm.bcc" 
               multiple filterable allow-create :reserve-keyword="false" 
+              :filter-method="querySuggestions"
               :placeholder="lang.bcc_ph"
-            ></el-select>
+            >
+              <el-option v-for="item in suggestions" :key="item.address"
+                         :label="item.name ? `${item.name} <${item.address}>` : item.address"
+                         :value="item.address"/>
+            </el-select>
           </el-form-item>
         </div>
 
@@ -284,12 +299,12 @@ const reopenDraft = (id) => {
 }
 
 const restoreDraft = () => {
-  if (route.query.to || route.query.cc || route.query.subject || route.query.body) return
+  if (route.query.to || route.query.cc || route.query.subject || route.query.body) return false
   try {
     const raw = localStorage.getItem(draftKey.value)
-    if (!raw) return
+    if (!raw) return false
     const draft = JSON.parse(raw)
-    if (!draft) return
+    if (!draft) return false
     if (draft.subject) ruleForm.subject = draft.subject
     if (Array.isArray(draft.receivers)) ruleForm.receivers = draft.receivers
     if (Array.isArray(draft.cc)) ruleForm.cc = draft.cc
@@ -301,9 +316,46 @@ const restoreDraft = () => {
     showCcBcc.value = ruleForm.cc.length > 0 || ruleForm.bcc.length > 0
     draftStored.value = true
     ElMessage.info(lang.draft_restored)
+    return true
   } catch {
     clearDraft()
+    return false
   }
+}
+
+// The signature is the owner's, stored on the profile and inserted into a new
+// message only: a reply already has the original text below, and a restored
+// draft already contains whatever signature it was written with.
+const suggestions = ref([])
+let suggestTimer = null
+
+// Suggestions come from the mailbox's own history, so the request is debounced
+// and skipped until there are two characters to match on.
+const querySuggestions = (query) => {
+  const q = (query || '').trim()
+  clearTimeout(suggestTimer)
+  if (q.length < 2) {
+    suggestions.value = []
+    return
+  }
+  suggestTimer = setTimeout(() => {
+    http.get('/api/email/suggest?q=' + encodeURIComponent(q)).then(res => {
+      suggestions.value = res.errorNo === 0 && Array.isArray(res.data) ? res.data : []
+    }).catch(() => {
+      suggestions.value = []
+    })
+  }, 200)
+}
+
+const applySignature = () => {
+  const signature = (globalStatus.userInfos || {}).signature || ''
+  if (!signature.trim()) return
+  // Stored as plain text; escape it before it becomes markup in the composer.
+  const html = signature
+      .split('\n')
+      .map(line => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))
+      .join('<br>')
+  valueHtml.value = `<p><br></p><div class="imail-signature">${html}</div>`
 }
 
 const discardDraft = () => {
@@ -355,8 +407,8 @@ const finishInit = () => {
   if (route.query.draft) {
     // A draft opened from the list is the server copy, not the local buffer.
     reopenDraft(Number(route.query.draft))
-  } else {
-    restoreDraft()
+  } else if (!restoreDraft()) {
+    applySignature()
   }
   hydrated = true
 }

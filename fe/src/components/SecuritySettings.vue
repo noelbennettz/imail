@@ -9,7 +9,31 @@
       <span class="account-label">{{ lang.account }}</span>
       <span class="account-value">{{ accountEmail }}</span>
     </div>
-    
+
+    <div class="settings-header">
+      <h3>{{ lang.profile_section }}</h3>
+      <p class="settings-desc">{{ lang.profile_section_desc }}</p>
+    </div>
+
+    <div class="settings-body">
+      <el-form :model="profileForm" status-icon label-position="top" class="settings-form">
+        <el-form-item :label="lang.display_name">
+          <el-input v-model="profileForm.name" :placeholder="lang.display_name_ph" maxlength="64" class="premium-input"/>
+        </el-form-item>
+        <el-form-item :label="lang.signature">
+          <el-input type="textarea" :rows="4" v-model="profileForm.signature"
+                    :placeholder="lang.signature_ph" maxlength="4000" class="premium-input"/>
+        </el-form-item>
+        <div class="form-actions">
+          <el-button type="primary" @click="saveProfile" class="submit-btn">
+            {{ lang.submit }}
+          </el-button>
+        </div>
+      </el-form>
+    </div>
+
+    <el-divider class="settings-divider"/>
+
     <div class="settings-body">
       <el-form :model="ruleForm" :rules="rules" status-icon label-position="top" class="settings-form">
         <el-form-item :label="lang.modify_pwd" prop="new_pwd">
@@ -61,6 +85,34 @@ const ruleForm = reactive({
   new_pwd: "",
   new_pwd2: ""
 })
+
+// The signature is stored as plain text and becomes simple HTML only in the
+// composer, so what the settings box shows after a reload is what was typed.
+const profileForm = reactive({
+  name: (globalStatus.userInfos && globalStatus.userInfos.name) || '',
+  signature: (globalStatus.userInfos && globalStatus.userInfos.signature) || '',
+})
+
+const saveProfile = () => {
+  if (!profileForm.name.trim()) {
+    ElNotification({title: lang.fail, message: lang.err_name_required, type: 'error'})
+    return
+  }
+  http.post('/api/user/profile', {
+    name: profileForm.name.trim(),
+    signature: profileForm.signature,
+  }).then(res => {
+    ElNotification({
+      title: res.errorNo === 0 ? lang.succ : lang.fail,
+      message: res.errorNo === 0 ? lang.profile_saved : (res.errorMsg || lang.fail),
+      type: res.errorNo === 0 ? 'success' : 'error',
+    })
+    if (res.errorNo === 0) {
+      globalStatus.userInfos.name = res.data.name
+      globalStatus.userInfos.signature = res.data.signature
+    }
+  })
+}
 
 const rules = reactive({
   new_pwd: [{required: true, message: lang.err_required_pwd, trigger: 'blur'},],

@@ -288,5 +288,13 @@ export default {
   "spam_reason_dmarc_reject_both_failed": "El dominio del remitente pide rechazar mensajes así, y las comprobaciones SPF y DKIM fallaron ambas.",
   "spam_reason_dmarc_quarantine_both_failed": "El dominio del remitente pide desconfiar de mensajes así, y las comprobaciones SPF y DKIM fallaron ambas.",
   "spam_reason_spf_failed_no_dkim": "No se pudo verificar al remitente: SPF falló y no hay una firma válida.",
-  "spam_reason_dmarc_policy_without_failure": "Falló una comprobación del remitente pero la otra pasó, así que se entregó."
+  "spam_reason_dmarc_policy_without_failure": "Falló una comprobación del remitente pero la otra pasó, así que se entregó.",
+  "profile_section": "Nombre visible y firma",
+  "profile_section_desc": "Tu nombre aparece en los mensajes que envías; la firma se añade a cada mensaje nuevo.",
+  "display_name": "Nombre visible",
+  "display_name_ph": "El nombre que ven tus destinatarios",
+  "signature": "Firma",
+  "signature_ph": "Por ejemplo tu teléfono o una despedida",
+  "profile_saved": "Perfil guardado",
+  "err_name_required": "Se requiere un nombre visible"
 }
