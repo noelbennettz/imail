@@ -261,5 +261,20 @@ export default {
   "warning_title": "警告",
   "email_body": "邮件内容",
   "images_blocked": "已拦截 {count} 张远程图片以保护隐私。",
-  "load_images": "加载图片"
+  "load_images": "加载图片",
+  "mark_unread": "标为未读",
+  "marked_unread": "已标为未读",
+  "star": "加星标",
+  "unstar": "移除星标",
+  "starred_added": "已加星标",
+  "starred_removed": "已移除星标",
+  "empty_trash": "清空垃圾箱",
+  "empty_trash_confirm": "确定永久删除垃圾箱中的所有邮件？此操作无法撤销。",
+  "empty_trash_done": "垃圾箱已清空",
+  "download_eml": "下载 .eml",
+  "print": "打印",
+  "print_blocked": "浏览器阻止了打印窗口，请允许此网站打开弹出窗口。",
+  "preview": "预览",
+  "storage": "存储空间",
+  "storage_unlimited": "无限制"
 }

@@ -14,6 +14,9 @@
         <el-button plain @click="compose('forward')">
           <el-icon><Promotion/></el-icon> {{ lang.forward }}
         </el-button>
+        <el-button plain @click="toggleStar" :aria-label="activeMessage.starred ? lang.unstar : lang.star" :aria-pressed="activeMessage.starred ? 'true' : 'false'">
+          <el-icon :class="{starred: activeMessage.starred}"><component :is="activeMessage.starred ? StarFilled : Star"/></el-icon>
+        </el-button>
         <el-button plain @click="handleDelete" :aria-label="lang.del_btn">
           <el-icon><Delete /></el-icon>
         </el-button>
@@ -26,6 +29,9 @@
           <el-dropdown-menu>
             <el-dropdown-item command="reply_all">{{ lang.reply_all }}</el-dropdown-item>
             <el-dropdown-item command="forward">{{ lang.forward }}</el-dropdown-item>
+            <el-dropdown-item command="unread">{{ lang.mark_unread }}</el-dropdown-item>
+            <el-dropdown-item command="download">{{ lang.download_eml }}</el-dropdown-item>
+            <el-dropdown-item command="print">{{ lang.print }}</el-dropdown-item>
             <el-dropdown-item command="delete" divided>{{ lang.del_btn }}</el-dropdown-item>
           </el-dropdown-menu>
         </template>
@@ -98,6 +104,9 @@
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="source">{{ lang.view_source }}</el-dropdown-item>
+                  <el-dropdown-item command="unread">{{ lang.mark_unread }}</el-dropdown-item>
+                  <el-dropdown-item command="download">{{ lang.download_eml }}</el-dropdown-item>
+                  <el-dropdown-item command="print">{{ lang.print }}</el-dropdown-item>
                   <el-dropdown-item command="delete" divided>{{ lang.delete_message }}</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
@@ -122,6 +131,16 @@
               <div class="att-icon"><el-icon><Document/></el-icon></div>
               <div class="att-name">{{ item.Filename }}</div>
               <div class="att-download"><el-icon><Download/></el-icon></div>
+            </a>
+            <a v-for="item in previewable(message)"
+               :key="'preview-' + item.Index"
+               class="attachment-card preview-card"
+               :href="'/attachments/preview/' + message.id + '/' + item.Index"
+               target="_blank"
+               rel="noopener">
+              <div class="att-icon"><el-icon><View/></el-icon></div>
+              <div class="att-name">{{ lang.preview }}: {{ item.Filename }}</div>
+              <div class="att-download"><el-icon><View/></el-icon></div>
             </a>
           </div>
         </div>
@@ -150,7 +169,7 @@
 <script setup>
 import {computed, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
-import {ChatDotRound, ChatLineRound, Document, Back, Delete, Download, Promotion, MoreFilled, WarningFilled} from '@element-plus/icons-vue';
+import {ChatDotRound, ChatLineRound, Document, Back, Delete, Download, Promotion, MoreFilled, Star, StarFilled, View, WarningFilled} from '@element-plus/icons-vue';
 import {ElMessage} from 'element-plus';
 import lang from '../i18n/i18n';
 import {http} from "@/utils/axios";
@@ -423,12 +442,91 @@ const onMobileCommand = (command) => {
     handleDelete()
     return
   }
+  if (command === 'unread') {
+    markUnread()
+    return
+  }
+  if (command === 'download') {
+    downloadEml()
+    return
+  }
+  if (command === 'print') {
+    printMessage()
+    return
+  }
   compose(command)
 }
 
 const handleMessageCommand = (command, message) => {
   if (command === 'source') showSource(message)
   if (command === 'delete') deleteMessage(message)
+  if (command === 'unread') markUnread(message)
+  if (command === 'download') downloadEml(message)
+  if (command === 'print') printMessage(message)
+}
+
+// Attachments are only previewed when the browser can render them inertly:
+// images and PDFs. Everything else stays a download.
+const previewable = (message) => (message.attachments || []).filter(item => {
+  const contentType = (item.ContentType || '').split(';')[0].trim().toLowerCase()
+  return contentType === 'application/pdf' || contentType.startsWith('image/')
+})
+
+const setStarred = (message, starred) => {
+  if (!message || !message.id) return
+  http.post('/api/email/star', {ids: [message.id], starred}).then(res => {
+    if (res.errorNo !== 0) {
+      ElMessage.error(res.errorMsg)
+      return
+    }
+    message.starred = starred
+    groupStore.refreshItems()
+  }).catch(() => {})
+}
+
+const toggleStar = () => setStarred(activeMessage.value, !activeMessage.value.starred)
+
+const markUnread = (message) => {
+  const target = message || activeMessage.value
+  if (!target || !target.id) return
+  http.post('/api/email/read', {ids: [target.id], read: false}).then(res => {
+    if (res.errorNo !== 0) {
+      ElMessage.error(res.errorMsg)
+      return
+    }
+    target.is_read = 0
+    ElMessage.success(lang.marked_unread)
+    groupStore.refreshItems()
+  }).catch(() => {})
+}
+
+const downloadEml = (message) => {
+  const target = message || activeMessage.value
+  if (!target || !target.id) return
+  window.location.href = '/api/email/eml/' + target.id
+}
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[ch]))
+
+// Printing opens a bare window rather than printing the app shell, so the page
+// contains only the message. The CSP keeps a crafted message from loading
+// anything beyond inline styles and embedded images.
+const printMessage = (message) => {
+  const target = message || activeMessage.value
+  const win = window.open('', '_blank')
+  if (!win) {
+    ElMessage.error(lang.print_blocked)
+    return
+  }
+  const body = target.html || ('<pre>' + escapeHtml(target.text) + '</pre>')
+  win.document.write('<!doctype html><html><head><meta charset="utf-8">' +
+      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">' +
+      '<title>' + escapeHtml(target.subject || '') + '</title></head><body>' + body + '</body></html>')
+  win.document.close()
+  win.focus()
+  win.print()
 }
 
 const handleDelete = async () => {
@@ -816,6 +914,14 @@ const handleDelete = async () => {
 .att-download {
   color: var(--pm-primary-color);
   font-size: 18px;
+}
+
+:deep(.el-icon.starred) {
+  color: #f5b301;
+}
+
+.preview-card {
+  border-style: dashed;
 }
 
 @media (max-width: 768px) {

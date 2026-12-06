@@ -261,5 +261,20 @@ export default {
   "warning_title": "Avertissement",
   "email_body": "Contenu du message",
   "images_blocked": "{count} image(s) distante(s) bloquée(s) pour votre confidentialité.",
-  "load_images": "Charger les images"
+  "load_images": "Charger les images",
+  "mark_unread": "Marquer comme non lu",
+  "marked_unread": "Marqué comme non lu",
+  "star": "Ajouter une étoile",
+  "unstar": "Retirer l'étoile",
+  "starred_added": "Étoile ajoutée",
+  "starred_removed": "Étoile retirée",
+  "empty_trash": "Vider la corbeille",
+  "empty_trash_confirm": "Supprimer définitivement tous les messages de la corbeille ? Cette action est irréversible.",
+  "empty_trash_done": "Corbeille vidée",
+  "download_eml": "Télécharger le .eml",
+  "print": "Imprimer",
+  "print_blocked": "Le navigateur a bloqué la fenêtre d'impression. Autorisez les fenêtres surgissantes pour ce site.",
+  "preview": "Aperçu",
+  "storage": "Stockage",
+  "storage_unlimited": "Illimité"
 }

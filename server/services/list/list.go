@@ -70,7 +70,7 @@ func genSQL(ctx *context.Context, count bool, tagInfo dto.SearchTag, keyword str
 	} else {
 		// Do not select raw_mime or other large columns for list rows.
 		sql += `e.id,e.type,e.subject,e.from_name,e.from_address,` + "e." + quoteIdentifier("to") + `,e.sender,e.text,e.size,
-			e.spf_check,e.dkim_check,e.error,e.send_date,e.create_time,e.status,ue.is_read
+			e.spf_check,e.dkim_check,e.error,e.send_date,e.create_time,e.status,ue.is_read,ue.starred
 			from email e left join user_email ue on e.id=ue.email_id where ue.user_id = ? `
 	}
 
@@ -87,7 +87,12 @@ func genSQL(ctx *context.Context, count bool, tagInfo dto.SearchTag, keyword str
 			sqlParams = append(sqlParams, tagInfo.Status, models.Junk)
 		}
 	} else if tagInfo.Status == -1 {
-		if tagInfo.Type != 1 {
+		if tagInfo.Starred == 1 && tagInfo.Type == -1 {
+			// The starred view spans every folder, so it cannot use the inbox
+			// status filter; it only hides what the owner already discarded.
+			sql += " and ue.status <> ?"
+			sqlParams = append(sqlParams, consts.EmailStatusDel)
+		} else if tagInfo.Type != 1 {
 			sql += " and ue.status = 0"
 		} else {
 			// The outbox does not show deleted emails
@@ -106,7 +111,9 @@ func genSQL(ctx *context.Context, count bool, tagInfo dto.SearchTag, keyword str
 		sqlParams = append(sqlParams, tagInfo.Type, consts.EmailStatusSent, models.Sent)
 	}
 
-	if tagInfo.GroupId != -1 {
+	if tagInfo.Starred == 1 {
+		sql += " and ue.starred = 1"
+	} else if tagInfo.GroupId != -1 {
 		if tagInfo.GroupId > 0 {
 			sql += " and ue.group_id=? "
 			sqlParams = append(sqlParams, tagInfo.GroupId)

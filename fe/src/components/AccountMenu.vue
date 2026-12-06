@@ -26,6 +26,19 @@
         </div>
       </div>
 
+      <div class="account-row account-row-static quota-row">
+        <el-icon><Coin/></el-icon>
+        <span>{{ lang.storage }}</span>
+        <div class="quota-meter">
+          <el-progress v-if="quotaLimit > 0"
+                       :percentage="quotaPercent"
+                       :stroke-width="6"
+                       :show-text="false"
+                       :status="quotaPercent >= 90 ? 'exception' : 'success'"/>
+          <span class="quota-text">{{ quotaText }}</span>
+        </div>
+      </div>
+
       <button type="button" class="account-row" @click="openSettings">
         <el-icon><Setting/></el-icon>
         <span>{{ lang.settings }}</span>
@@ -64,7 +77,7 @@
 <script setup>
 import {computed, onMounted, onUnmounted, ref} from 'vue'
 import {useRouter} from 'vue-router'
-import {Brush, Connection, Setting, SwitchButton} from '@element-plus/icons-vue'
+import {Brush, Coin, Connection, Setting, SwitchButton} from '@element-plus/icons-vue'
 import lang, {language, languages, setLanguage} from '@/i18n/i18n'
 import {http} from '@/utils/axios'
 import {applyTheme, storedTheme, THEME_EVENT} from '@/utils/theme'
@@ -93,6 +106,26 @@ const address = computed(() => {
   return domain ? `${info.account}@${domain}` : info.account
 })
 const initial = computed(() => (displayName.value || address.value || '?').trim().charAt(0).toUpperCase())
+
+// The mailbox owner should be able to see how full the mailbox is without
+// asking an administrator; /api/user/info already returns both numbers.
+const quotaUsed = computed(() => Number(globalStatus.userInfos.quota_used) || 0)
+const quotaLimit = computed(() => Number(globalStatus.userInfos.quota) || 0)
+const quotaPercent = computed(() => quotaLimit.value > 0
+    ? Math.min(100, Math.round((quotaUsed.value / quotaLimit.value) * 100))
+    : 0)
+
+const formatBytes = (bytes) => {
+  if (!bytes || bytes <= 0) return '0 B'
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
+  const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)))
+  const value = bytes / Math.pow(1024, index)
+  return `${value >= 10 || index === 0 ? Math.round(value) : value.toFixed(1)} ${units[index]}`
+}
+
+const quotaText = computed(() => quotaLimit.value > 0
+    ? `${formatBytes(quotaUsed.value)} / ${formatBytes(quotaLimit.value)}`
+    : lang.storage_unlimited)
 
 const setTheme = (value) => {
   mode.value = value
@@ -290,5 +323,20 @@ onUnmounted(() => window.removeEventListener(THEME_EVENT, sync))
 .lang-select {
   width: 128px;
   margin-left: auto;
+}
+
+.quota-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+  margin-left: auto;
+  min-width: 96px;
+}
+
+.quota-text {
+  font-size: 11px;
+  color: var(--pm-text-muted);
+  white-space: nowrap;
 }
 </style>

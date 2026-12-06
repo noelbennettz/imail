@@ -26,6 +26,10 @@ func Start() {
 		}
 	}
 
+	// Trash retention is independent of the certificate loops below, which can
+	// return early when the certificate check fails.
+	go trashCleanupLoop()
+
 	autoDomainCertificate := false
 	for _, certificate := range config.Instance.DomainCertificates {
 		if certificate.Mode == "http" || certificate.Mode == "dns-cloudflare" {

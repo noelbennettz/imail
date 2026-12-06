@@ -261,5 +261,20 @@ export default {
   "warning_title": "Warning",
   "email_body": "Email body",
   "images_blocked": "{count} remote image(s) blocked for privacy.",
-  "load_images": "Load images"
+  "load_images": "Load images",
+  "mark_unread": "Mark as unread",
+  "marked_unread": "Marked as unread",
+  "star": "Star",
+  "unstar": "Remove star",
+  "starred_added": "Starred",
+  "starred_removed": "Star removed",
+  "empty_trash": "Empty trash",
+  "empty_trash_confirm": "Permanently delete every message in Trash? This cannot be undone.",
+  "empty_trash_done": "Trash emptied",
+  "download_eml": "Download .eml",
+  "print": "Print",
+  "print_blocked": "The browser blocked the print window. Allow pop-ups for this site.",
+  "preview": "Preview",
+  "storage": "Storage",
+  "storage_unlimited": "No limit"
 }

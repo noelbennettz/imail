@@ -35,6 +35,7 @@ func GetEmailDetail(ctx *context.Context, id int, markRead bool) (*response.Emai
 	}
 
 	email.IsRead = ue.IsRead
+	email.Starred = ue.Starred
 
 	if markRead && ue.IsRead == 0 {
 		ue.IsRead = 1
@@ -56,6 +57,45 @@ func GetEmailDetail(ctx *context.Context, id int, markRead bool) (*response.Emai
 	}
 
 	return &email, nil
+}
+
+// SetRead flips the read flag of one message. Ownership is checked first so an
+// id belonging to another mailbox cannot be touched.
+func SetRead(ctx *context.Context, id int, read bool) error {
+	var ue models.UserEmail
+	found, err := db.Instance.Where("email_id = ? AND user_id = ?", id, ctx.UserID).Get(&ue)
+	if err != nil {
+		return err
+	}
+	if !found || ue.ID == 0 {
+		return errors.New("Not authorized")
+	}
+	value := int8(0)
+	if read {
+		value = 1
+	}
+	if ue.IsRead == value {
+		return nil
+	}
+	_, err = db.Instance.Table(&models.UserEmail{}).ID(ue.ID).Update(map[string]interface{}{"is_read": value})
+	return err
+}
+
+// SetStarred sets or clears the star on the user's own copies of the given
+// messages. Ids the user does not own are ignored rather than rejected, so a
+// batch after a concurrent delete still applies to the rest.
+func SetStarred(ctx *context.Context, ids []int, starred bool) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	value := int8(0)
+	if starred {
+		value = 1
+	}
+	_, err := db.Instance.Table(&models.UserEmail{}).
+		In("email_id", ids).Where("user_id = ?", ctx.UserID).
+		Update(map[string]interface{}{"starred": value})
+	return err
 }
 
 // MakeRead changes one mailbox copy (user_email.id), not every copy of the same

@@ -39,3 +39,14 @@ func EmailDelete(ctx *context.Context, w http.ResponseWriter, req *http.Request)
 	}
 	response.NewSuccessResponse("success").FPrint(w)
 }
+
+// EmptyTrash permanently deletes everything in the user's Trash. It is the
+// same operation as deleting inside Trash, but without selecting every row.
+func EmptyTrash(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
+	count, err := del_email.EmptyTrash(ctx)
+	if err != nil {
+		response.NewErrorResponse(response.ServerError, err.Error(), "").FPrint(w)
+		return
+	}
+	response.NewSuccessResponse(count).FPrint(w)
+}

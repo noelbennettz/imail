@@ -261,5 +261,20 @@ export default {
   "warning_title": "Aviso",
   "email_body": "Contenido del mensaje",
   "images_blocked": "{count} imagen(es) remota(s) bloqueada(s) por privacidad.",
-  "load_images": "Cargar imágenes"
+  "load_images": "Cargar imágenes",
+  "mark_unread": "Marcar como no leído",
+  "marked_unread": "Marcado como no leído",
+  "star": "Destacar",
+  "unstar": "Quitar destacado",
+  "starred_added": "Destacado añadido",
+  "starred_removed": "Destacado quitado",
+  "empty_trash": "Vaciar la papelera",
+  "empty_trash_confirm": "¿Eliminar permanentemente todos los mensajes de la papelera? No se puede deshacer.",
+  "empty_trash_done": "Papelera vaciada",
+  "download_eml": "Descargar .eml",
+  "print": "Imprimir",
+  "print_blocked": "El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio.",
+  "preview": "Vista previa",
+  "storage": "Almacenamiento",
+  "storage_unlimited": "Ilimitado"
 }

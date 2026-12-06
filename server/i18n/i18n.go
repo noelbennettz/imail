@@ -19,6 +19,7 @@ var (
 		"invalid_email_address": "无效的邮箱地址！",
 		"deleted":               "已删除",
 		"junk":                  "广告箱",
+		"starred":               "星标邮件",
 	}
 	tw = map[string]string{
 		"all_email":             "全部郵件資料",
@@ -36,6 +37,7 @@ var (
 		"invalid_email_address": "無效的電子郵件地址",
 		"deleted":               "已刪除",
 		"junk":                  "垃圾郵件",
+		"starred":               "已加星號",
 	}
 	en = map[string]string{
 		"all_email":             "All Mail",
@@ -53,6 +55,7 @@ var (
 		"invalid_email_address": "Invalid email address",
 		"deleted":               "Deleted",
 		"junk":                  "Junk",
+		"starred":               "Starred",
 	}
 	fr = map[string]string{
 		"all_email": "Tous les messages", "inbox": "Boîte de réception", "outbox": "Envoyés",
@@ -62,6 +65,7 @@ var (
 		"att_err": "Erreur de décodage de la pièce jointe", "login_exp": "Session expirée",
 		"ip_taps":               "Ceci est l'adresse IP de votre serveur. Vérifiez qu'elle est correcte.",
 		"invalid_email_address": "Adresse e-mail invalide", "deleted": "Supprimé", "junk": "Indésirables",
+		"starred": "Favoris",
 	}
 	es = map[string]string{
 		"all_email": "Todo el correo", "inbox": "Bandeja de entrada", "outbox": "Enviados",
@@ -71,6 +75,7 @@ var (
 		"att_err": "Error al decodificar el adjunto", "login_exp": "Sesión caducada",
 		"ip_taps":               "Esta es la IP de tu servidor. Comprueba que sea correcta.",
 		"invalid_email_address": "Dirección de correo no válida", "deleted": "Eliminado", "junk": "Correo no deseado",
+		"starred": "Destacados",
 	}
 	ru = map[string]string{
 		"all_email": "Вся почта", "inbox": "Входящие", "outbox": "Отправленные",
@@ -80,6 +85,7 @@ var (
 		"att_err": "Ошибка декодирования вложения", "login_exp": "Сеанс истёк",
 		"ip_taps":               "Это IP-адрес вашего сервера. Убедитесь, что он указан верно.",
 		"invalid_email_address": "Неверный адрес электронной почты", "deleted": "Удалено", "junk": "Спам",
+		"starred": "Избранное",
 	}
 	ar = map[string]string{
 		"all_email": "كل البريد", "inbox": "الوارد", "outbox": "المرسل",
@@ -89,6 +95,7 @@ var (
 		"att_err": "خطأ في فك ترميز المرفق", "login_exp": "انتهت الجلسة",
 		"ip_taps":               "هذا عنوان IP للخادم. تأكد من صحته.",
 		"invalid_email_address": "عنوان بريد إلكتروني غير صالح", "deleted": "محذوف", "junk": "بريد مزعج",
+		"starred": "المميزة",
 	}
 )
 

@@ -261,5 +261,20 @@ export default {
   "warning_title": "警告",
   "email_body": "郵件內容",
   "images_blocked": "已阻擋 {count} 張遠端圖片以保護隱私。",
-  "load_images": "載入圖片"
+  "load_images": "載入圖片",
+  "mark_unread": "標為未讀",
+  "marked_unread": "已標為未讀",
+  "star": "加星號",
+  "unstar": "移除星號",
+  "starred_added": "已加星號",
+  "starred_removed": "已移除星號",
+  "empty_trash": "清空垃圾桶",
+  "empty_trash_confirm": "確定永久刪除垃圾桶中的所有郵件？此操作無法復原。",
+  "empty_trash_done": "垃圾桶已清空",
+  "download_eml": "下載 .eml",
+  "print": "列印",
+  "print_blocked": "瀏覽器阻擋了列印視窗，請允許此網站開啟彈出視窗。",
+  "preview": "預覽",
+  "storage": "儲存空間",
+  "storage_unlimited": "無限制"
 }

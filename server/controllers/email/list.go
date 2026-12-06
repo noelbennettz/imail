@@ -28,6 +28,7 @@ type emilItem struct {
 	Desc      string `json:"desc"`
 	Datetime  string `json:"datetime"`
 	IsRead    bool   `json:"is_read"`
+	Starred   bool   `json:"starred"`
 	Sender    User   `json:"sender"`
 	To        []User `json:"to"`
 	Dangerous bool   `json:"dangerous"`
@@ -97,6 +98,7 @@ func EmailList(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 			Desc:      truncateText(email.Text.String, 240),
 			Datetime:  email.SendDate.UTC().Format(time.RFC3339),
 			IsRead:    email.IsRead == 1,
+			Starred:   email.Starred == 1,
 			Sender:    sender,
 			To:        tos,
 			Dangerous: authentication.Dangerous,

@@ -13,6 +13,7 @@ shortest install path; this file is the reference for everything else.
 ## Contents
 
 - [Features](#features)
+- [Scope and non-goals](#scope-and-non-goals)
 - [Installation](#installation)
 - [DNS records](#dns-records)
 - [Ports and TLS](#ports-and-tls)
@@ -51,6 +52,13 @@ shortest install path; this file is the reference for everything else.
 - **Material 3 web UI**: light/dark/system themes, responsive mobile layout,
   search, conversation grouping, message view, reply, reply-all, forward and
   attachment download.
+- **Message state the user controls**: mark read or unread, star a message (the
+  Starred view spans every folder), print, and download a message as `.eml`.
+  Images and PDFs can be previewed in the browser; everything else stays a
+  download.
+- **Search** covers the subject and the text body of the folder you are in. It
+  does not span folders, and it does not index HTML-only bodies or attachment
+  names; the Starred view is the way to keep a message findable across folders.
 - **Conversation view** loads five messages at a time. Scroll to the bottom or
   press “Load more” to continue. Each message has its own menu for viewing the
   original source or deleting that single message.
@@ -64,6 +72,33 @@ shortest install path; this file is the reference for everything else.
   in UTC and returned as RFC 3339; the web client renders them in the device’s
   timezone.
 
+
+## Scope and non-goals
+
+Stating what iMail does not do is part of the specification: it explains why a
+feature is missing instead of leaving you to file a bug about it.
+
+- **No full-text index.** Search is a `LIKE` query over the subject and text
+  body of one folder. It is fast enough for a personal or small-team mailbox and
+  needs no index maintenance on three database dialects; on a mailbox of
+  hundreds of thousands of messages it will be slow.
+- **No spam scoring, no learning filter, no antivirus.** iMail signs with DKIM,
+  checks SPF, and can drop mail for unknown recipients when authentication
+  fails (`spamFilterLevel`). If you need content scoring or attachment scanning,
+  put a filter in front of port 25 — rspamd, for example — and let iMail accept
+  what it forwards.
+- **No labels.** A message lives in exactly one folder, as IMAP expects. Use
+  custom folders and rules instead of Gmail-style multi-label views.
+- **No calendar, contacts sync, or CalDAV/CardDAV.** Card and calendar data are
+  not stored, so there is nothing to sync; use a separate server for those.
+- **No PGP or S/MIME.** End-to-end encryption belongs in the client, which can
+  already sign and encrypt over IMAP/SMTP.
+- **No plugins or hooks.** All state is the configuration file and the database.
+- **No sending-side queue UI for scheduling.** `cron_send_time` is written when
+  a message is queued; scheduled sending is not implemented, and the column is
+  reserved for a future release.
+- **No shared mailboxes or delegation.** Every mailbox belongs to one account;
+  the administration console can create accounts but cannot share one.
 
 ## Installation
 
@@ -377,7 +412,7 @@ another recipient is being retried, even when both are at the same domain.
 The mailbox supports:
 
 - Inbox, sent, drafts, junk, trash and custom folders.
-- Search across subject and message text.
+- Search across subject and message text **inside the current folder**.
 - Conversation mode with subject normalization across `Re:`, `Fwd:`, localized
   reply/forward prefixes and multiple folders.
 - Reply, reply-all and forward with quoted original content.
@@ -387,11 +422,23 @@ The mailbox supports:
   `X-Content-Type-Options: nosniff`.
 - Conversation pagination: five messages per page, then “Load more” or scroll
   to load the next page.
-- Per-message actions under the date: **View source** and **Delete this
-  message**. **View source** shows the stored original message, headers and body,
-  when iMail has it — which is the case for mail received over SMTP. For sent
-  messages and rows without stored data, it shows a reconstructed view.
-- Per-mailbox quota display and settings.
+- Per-message actions under the date: **View source**, **Mark as unread**,
+  **Download .eml**, **Print** and **Delete this message**. **View source**
+  shows the stored original message, headers and body, when iMail has it — which
+  is the case for mail received over SMTP. For sent messages and rows without
+  stored data, it shows a reconstructed view. **Download .eml** uses the same
+  stored source, and rebuilds a minimal message when only the parsed columns are
+  available (a rebuilt message keeps the text and HTML body but not
+  attachments).
+- Starring: the star column in the list and the star button in the message view
+  set a per-mailbox flag. The **Starred** entry in the sidebar is a view, not a
+  folder — it shows starred mail from every folder and never moves a message.
+- Trash: the first delete moves a message to Trash. Deleting inside Trash, or
+  **Empty trash** in the Trash folder, removes it permanently. With
+  `trashRetentionDays` set, messages that stayed in Trash that long are removed
+  by a daily job; `0` (the default) keeps them until they are deleted by hand.
+- The mailbox owner sees the storage used against the quota in the account menu,
+  and the bar turns red from 90%.
 
 Raw MIME is stored in the database for new SMTP messages so “View source” can
 show the original headers, attachments and custom headers. This increases disk
@@ -514,6 +561,7 @@ before editing it; it is written atomically with mode `0600`.
   "dnsApiToken": "",
   "domainCertificates": {},
   "defaultQuotaMB": 1024,          // 0 = unlimited
+  "trashRetentionDays": 0,         // 0 = keep trashed mail until deleted by hand
   "limitFailedSignins": true,      // false disables the failed sign-in limiter
   "spamFilterLevel": 0             // 0 off; 1 SPF+DKIM fail; 2 SPF fail; 3 DKIM fail
 }
@@ -533,6 +581,10 @@ Notes:
   the `-p` flag). Every other setting lives in `config.json`.
 - `dnsApiToken` is a secret. It is redacted from startup logs, but it remains
   in `config.json`; protect that file and never commit it.
+- `trashRetentionDays` is checked once a day. Only messages with a recorded
+  trash timestamp are removed, so mail that was already in Trash when you
+  upgrade stays until you empty it. Set it only if you want trash to expire;
+  `0` keeps every trashed message.
 - `spamFilterLevel` only decides what happens to mail for unknown recipients:
   when the configured SPF/DKIM condition fails, iMail drops that mail instead of
   handing it to an administrator. It does not score mail for existing mailboxes.

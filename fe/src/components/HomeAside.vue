@@ -47,7 +47,7 @@
 <script setup>
 import {computed, onMounted, ref, watch} from "vue";
 import {useRoute, useRouter} from "vue-router";
-import {Delete, Document, Folder, Message, Promotion, Warning} from "@element-plus/icons-vue";
+import {Delete, Document, Folder, Message, Promotion, Star, Warning} from "@element-plus/icons-vue";
 import useGroupStore from "../stores/group";
 import lang from "../i18n/i18n";
 import {useGlobalStatusStore} from "../stores/useGlobalStatusStore";
@@ -74,6 +74,7 @@ const parseTag = (tag) => {
 // different interface language keeps the right glyph.
 const iconFor = (tag) => {
   const parsed = parseTag(tag)
+  if (parsed.starred === 1) return Star
   if (parsed.group_id > 0) return Folder
   if (parsed.type === 1) return Promotion
   if (parsed.status === 4) return Document

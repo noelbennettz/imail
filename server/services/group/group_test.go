@@ -53,6 +53,9 @@ func TestUnreadForTag(t *testing.T) {
 		{UserID: 2, EmailID: 4, IsRead: 0, GroupId: 0, Status: 0},  // another user
 		{UserID: 1, EmailID: 5, IsRead: 0, GroupId: 77, Status: 0}, // custom, unread
 		{UserID: 2, EmailID: 6, IsRead: 0, GroupId: 77, Status: 0},
+		{UserID: 1, EmailID: 7, IsRead: 0, GroupId: 88, Status: 1, Starred: 1}, // starred sent copy
+		{UserID: 1, EmailID: 8, IsRead: 0, GroupId: 0, Status: 3, Starred: 1},  // starred but trashed
+		{UserID: 2, EmailID: 9, IsRead: 0, GroupId: 0, Status: 0, Starred: 1},  // another user's star
 	}
 	for i := range rows {
 		if _, err := db.Instance.Insert(&rows[i]); err != nil {
@@ -71,6 +74,7 @@ func TestUnreadForTag(t *testing.T) {
 		{"custom", dto.SearchTag{GroupId: 77, Status: -1, Type: -1}, 1},
 		{"sent has no badge", dto.SearchTag{Type: 1, Status: -1}, 0},
 		{"drafts have no badge", dto.SearchTag{Type: 0, Status: 4}, 0},
+		{"starred spans folders", dto.SearchTag{Type: -1, Status: -1, GroupId: -1, Starred: 1}, 1},
 	}
 	for _, tc := range cases {
 		if got := UnreadForTag(ctx, tc.tag); got != tc.want {

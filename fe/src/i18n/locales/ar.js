@@ -261,5 +261,20 @@ export default {
   "warning_title": "تحذير",
   "email_body": "نص الرسالة",
   "images_blocked": "تم حظر {count} صورة بعيدة حفاظًا على الخصوصية.",
-  "load_images": "تحميل الصور"
+  "load_images": "تحميل الصور",
+  "mark_unread": "تحديد كغير مقروء",
+  "marked_unread": "تم التحديد كغير مقروء",
+  "star": "إضافة إلى المميزة",
+  "unstar": "إزالة من المميزة",
+  "starred_added": "أضيفت إلى المميزة",
+  "starred_removed": "أزيلت من المميزة",
+  "empty_trash": "إفراغ سلة المحذوفات",
+  "empty_trash_confirm": "حذف كل رسائل السلة نهائيًا؟ لا يمكن التراجع عن ذلك.",
+  "empty_trash_done": "تم إفراغ السلة",
+  "download_eml": "تنزيل .eml",
+  "print": "طباعة",
+  "print_blocked": "منع المتصفح نافذة الطباعة. اسمح بالنوافذ المنبثقة لهذا الموقع.",
+  "preview": "معاينة",
+  "storage": "التخزين",
+  "storage_unlimited": "غير محدود"
 }

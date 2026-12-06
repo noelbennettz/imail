@@ -13,6 +13,9 @@ import (
 
 type markReadRequest struct {
 	IDs []int `json:"ids"`
+	// Read defaults to true so a client written before the flag existed keeps
+	// marking mail as read; false is the new "mark as unread" action.
+	Read *bool `json:"read"`
 }
 
 func MarkRead(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
@@ -31,8 +34,9 @@ func MarkRead(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	read := reqData.Read == nil || *reqData.Read
 	for _, id := range reqData.IDs {
-		if _, err := detail.GetEmailDetail(ctx, id, true); err != nil {
+		if err := detail.SetRead(ctx, id, read); err != nil {
 			response.NewErrorResponse(response.ServerError, err.Error(), "").FPrint(w)
 			return
 		}

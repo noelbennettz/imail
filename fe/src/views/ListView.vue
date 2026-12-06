@@ -22,6 +22,12 @@
           <el-button @click="markRead" class="action-btn" plain>
             <el-icon><View /></el-icon> {{ lang.read_btn }}
           </el-button>
+          <el-button @click="markUnread" class="action-btn" plain>
+            <el-icon><Hide /></el-icon> {{ lang.mark_unread }}
+          </el-button>
+          <el-button @click="starSelection(true)" class="action-btn" plain>
+            <el-icon><Star /></el-icon> {{ lang.star }}
+          </el-button>
           <el-dropdown class="move-dropdown">
             <el-button class="action-btn" plain>
               <el-icon><Folder /></el-icon> {{ lang.move_btn }}
@@ -36,6 +42,9 @@
             </template>
           </el-dropdown>
         </div>
+        <el-button v-if="isTrashFolder" @click="emptyTrash" class="action-btn" plain>
+          <el-icon><DeleteFilled /></el-icon> {{ lang.empty_trash }}
+        </el-button>
         <el-button type="primary" class="compose-btn" @click="router.push('/editer')">
           <el-icon><EditPen /></el-icon> {{ lang.compose }}
         </el-button>
@@ -73,6 +82,7 @@
                 @row-click="rowClick"
                 @selection-change="selectionChange"
                 :row-style="rowStyle"
+                :row-class-name="rowClassName"
       >
         <el-table-column type="selection" width="40" class-name="selection-col"/>
 
@@ -87,6 +97,19 @@
                 <el-icon color="#ef4444"><Warning /></el-icon>
               </el-tooltip>
             </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column width="36" class-name="star-col">
+          <template #default="scope">
+            <button type="button"
+                    class="star-btn"
+                    :class="{ active: scope.row.starred }"
+                    :aria-label="scope.row.starred ? lang.unstar : lang.star"
+                    :aria-pressed="scope.row.starred ? 'true' : 'false'"
+                    @click.stop="toggleStar(scope.row)">
+              <el-icon><component :is="scope.row.starred ? StarFilled : Star"/></el-icon>
+            </button>
           </template>
         </el-table-column>
 
@@ -127,6 +150,8 @@
       <button type="button" class="bulk-btn" :aria-label="lang.select_all_btn" @click="selectAll"><el-icon><CircleCheck/></el-icon></button>
       <button type="button" class="bulk-btn" :aria-label="lang.invert_selection_btn" @click="invertSelection"><el-icon><Switch/></el-icon></button>
       <button type="button" class="bulk-btn" :aria-label="lang.read_btn" @click="markRead"><el-icon><View/></el-icon></button>
+      <button type="button" class="bulk-btn" :aria-label="lang.mark_unread" @click="markUnread"><el-icon><Hide/></el-icon></button>
+      <button type="button" class="bulk-btn" :aria-label="lang.star" @click="starSelection(true)"><el-icon><Star/></el-icon></button>
       <el-dropdown class="bulk-dropdown" trigger="click">
         <button type="button" class="bulk-btn" :aria-label="lang.move_btn"><el-icon><Folder/></el-icon></button>
         <template #dropdown>
@@ -147,9 +172,9 @@
 
 <script setup>
 import {EpArrowDownBold} from "vue-icons-plus/ep";
-import {Delete, View, Folder, EditPen, Warning, WarningFilled, CircleCheck, Switch, Message, Close} from "@element-plus/icons-vue";
+import {Delete, DeleteFilled, Hide, Star, StarFilled, View, Folder, EditPen, Warning, WarningFilled, CircleCheck, Switch, Message, Close} from "@element-plus/icons-vue";
 import {useRoute, useRouter} from 'vue-router'
-import {ref, watch, computed} from 'vue'
+import {ref, watch, computed, onMounted, onUnmounted} from 'vue'
 import useGroupStore from '../stores/group'
 import lang from '../i18n/i18n';
 import {http} from "@/utils/axios";
@@ -174,6 +199,16 @@ const keyword = computed(() => String(route.query.q || ''))
 const hasSelection = computed(() => selectedRows.value.length > 0)
 
 const defaultTag = () => (groupStore.tag || '{"type":0,"status":-1}')
+
+// The Trash folder is the only place a delete is permanent, so it is also the
+// only place that offers "empty trash".
+const isTrashFolder = computed(() => {
+  try {
+    return JSON.parse(defaultTag()).status === 3
+  } catch {
+    return false
+  }
+})
 
 // Conversation grouping is a client-side view of the current page. It has to
 // use the same rule as the server's thread endpoint (normalized subject only),
@@ -332,6 +367,88 @@ const markRead = function () {
   }).catch(() => {})
 }
 
+const markUnread = function () {
+  const rows = taskTableDataRef.value?.getSelectionRows()
+  if (!rows || rows.length === 0) {
+    ElMessage.warning(lang.select_first)
+    return
+  }
+  const ids = rows.map(e => e.id)
+  http.post("/api/email/read", {"ids": ids, "read": false}).then(res => {
+    if (res.errorNo === 0) {
+      refresh()
+      groupStore.refreshItems()
+      ElMessage.success(lang.marked_unread)
+    } else {
+      ElMessage.error(res.errorMsg)
+    }
+  }).catch(() => {})
+}
+
+const markUnreadRow = (row) => {
+  if (!row) return
+  http.post("/api/email/read", {"ids": [row.id], "read": false}).then(res => {
+    if (res.errorNo !== 0) {
+      ElMessage.error(res.errorMsg)
+      return
+    }
+    row.is_read = false
+    groupStore.refreshItems()
+  }).catch(() => {})
+}
+
+// Starring updates the row in place: a reload would lose the scroll position
+// and the selection the user just made.
+const setStar = (row, starred) => {
+  if (!row) return
+  http.post("/api/email/star", {"ids": [row.id], "starred": starred}).then(res => {
+    if (res.errorNo !== 0) {
+      ElMessage.error(res.errorMsg)
+      return
+    }
+    row.starred = starred
+    // A row leaving the Starred view must disappear from it immediately.
+    if (defaultTag().includes('"starred":1') && !starred) {
+      refresh()
+    }
+    groupStore.refreshItems()
+  }).catch(() => {})
+}
+
+const toggleStar = (row) => setStar(row, !row.starred)
+
+const starSelection = function (starred) {
+  const rows = taskTableDataRef.value?.getSelectionRows()
+  if (!rows || rows.length === 0) {
+    ElMessage.warning(lang.select_first)
+    return
+  }
+  const ids = rows.map(e => e.id)
+  http.post("/api/email/star", {"ids": ids, "starred": starred}).then(res => {
+    if (res.errorNo === 0) {
+      rows.forEach(row => { row.starred = starred })
+      ElMessage.success(starred ? lang.starred_added : lang.starred_removed)
+      groupStore.refreshItems()
+    } else {
+      ElMessage.error(res.errorMsg)
+    }
+  }).catch(() => {})
+}
+
+const emptyTrash = async function () {
+  if (!await confirmAction(lang.empty_trash_confirm)) return
+  http.post("/api/email/trash/empty", {}).then(res => {
+    if (res.errorNo === 0) {
+      refresh()
+      groupStore.refreshItems()
+      ElMessage.success(lang.empty_trash_done)
+    } else {
+      ElMessage.error(res.errorMsg)
+    }
+  }).catch(() => {})
+}
+
+
 const move = async function (group_id, group_name) {
   const rows = taskTableDataRef.value?.getSelectionRows()
   if (!rows || rows.length === 0) {
@@ -351,13 +468,13 @@ const move = async function (group_id, group_name) {
   }).catch(() => {})
 }
 
-const del = async function () {
+const del = async function (idsArg) {
   const rows = taskTableDataRef.value?.getSelectionRows()
-  if (!rows || rows.length === 0) {
+  const ids = Array.isArray(idsArg) && idsArg.length > 0 ? idsArg : (rows || []).map(e => e.id)
+  if (!ids || ids.length === 0) {
     ElMessage.warning(lang.select_first)
     return
   }
-  const ids = rows.map(e => e.id)
   let groupTag = {}
   try {
     groupTag = JSON.parse(defaultTag())
@@ -384,6 +501,69 @@ const rowStyle = function () {
   return {'cursor': 'pointer'}
 }
 
+const cursorIndex = ref(-1)
+
+const rowClassName = ({rowIndex}) => (rowIndex === cursorIndex.value ? 'is-cursor' : '')
+
+// Keyboard shortcuts follow the conventions people already have from other
+// clients (j/k, o, e, #, s, u). They are ignored while a text field has focus so
+// typing in the search box never deletes a message.
+const isTypingTarget = (target) => {
+  if (!target) return false
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable ||
+      tag === 'BUTTON' || tag === 'A'
+}
+
+const onKeyDown = (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+  if (isTypingTarget(event.target)) return
+  if (loading.value || data.value.length === 0) return
+
+  switch (event.key) {
+    case 'j':
+    case 'ArrowDown':
+      event.preventDefault()
+      cursorIndex.value = Math.min(data.value.length - 1, cursorIndex.value + 1)
+      break
+    case 'k':
+    case 'ArrowUp':
+      event.preventDefault()
+      cursorIndex.value = Math.max(0, cursorIndex.value - 1)
+      break
+    case 'o':
+    case 'Enter':
+      if (cursorIndex.value < 0) return
+      event.preventDefault()
+      rowClick(data.value[cursorIndex.value])
+      break
+    case 's':
+      if (cursorIndex.value < 0) return
+      event.preventDefault()
+      toggleStar(data.value[cursorIndex.value])
+      break
+    case 'u':
+      if (cursorIndex.value < 0) return
+      event.preventDefault()
+      markUnreadRow(data.value[cursorIndex.value])
+      break
+    case 'e':
+    case 'Delete':
+    case '#':
+      if (cursorIndex.value < 0) return
+      event.preventDefault()
+      del([data.value[cursorIndex.value].id])
+      break
+    case 'Escape':
+      clearSelection()
+      cursorIndex.value = -1
+      break
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeyDown))
+onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
+
 const pageChange = function (p) {
   currentPage.value = p
   fetchList(p)
@@ -401,6 +581,38 @@ const pageChange = function (p) {
   border-radius: var(--md-sys-shape-corner-large);
   padding: 18px;
   overflow: hidden;
+}
+
+.star-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pm-text-muted);
+  cursor: pointer;
+}
+
+.star-btn:hover {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-primary);
+}
+
+.star-btn.active {
+  color: #f5b301;
+}
+
+.star-btn:focus-visible {
+  outline: 2px solid var(--pm-primary-color);
+  outline-offset: 1px;
+}
+
+.modern-mail-table :deep(.is-cursor) {
+  background: var(--md-sys-color-surface-container-high);
 }
 
 .list-header {

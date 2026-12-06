@@ -4,6 +4,7 @@ import (
 	errors2 "errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/noelbennettz/imail/consts"
 	"github.com/noelbennettz/imail/db"
@@ -265,12 +266,29 @@ func MoveMailToGroup(ctx *context.Context, mailId []int, groupId int) bool {
 			return false
 		}
 	}
+	// Trash age is measured from this moment; moving a message out of Trash
+	// clears it so retention never looks at a message that is no longer trashed.
+	var trashedAt int64
+	if groupId == models.Deleted {
+		trashedAt = time.Now().Unix()
+	}
 	res, err := db.Instance.Exec(db.WithContext(ctx,
-		fmt.Sprintf("update user_email set group_id=? where email_id in (%s) and user_id =?", array.Join(mailId, ","))),
-		groupId, ctx.UserID)
+		fmt.Sprintf("update user_email set group_id=?, trashed_at=? where email_id in (%s) and user_id =?", array.Join(mailId, ","))),
+		groupId, trashedAt, ctx.UserID)
 	if err != nil {
 		log.WithContext(ctx).Errorf("SQL Error:%+v", err)
 		return false
+	}
+	// Moving a trashed message into a real folder has to bring it out of Trash:
+	// the Trash view reads status, not group_id, so leaving status=3 would show
+	// the message in both places.
+	if groupId != models.Deleted {
+		if _, err := db.Instance.Exec(db.WithContext(ctx,
+			fmt.Sprintf("update user_email set status=0 where email_id in (%s) and user_id =? and status=?", array.Join(mailId, ","))),
+			ctx.UserID, consts.EmailStatusDel); err != nil {
+			log.WithContext(ctx).Errorf("SQL Error:%+v", err)
+			return false
+		}
 	}
 	rowNum, err := res.RowsAffected()
 	if err != nil {
@@ -486,6 +504,9 @@ func UnreadForTag(ctx *context.Context, tag dto.SearchTag) int {
 	case tag.Status == 5: // Junk
 		db.Instance.Table("user_email").Select("count(1)").
 			Where("user_id=? and ((status=5 and group_id=0) or group_id=?) and is_read=0", ctx.UserID, models.Junk).Get(&count)
+	case tag.Starred == 1: // Starred, across every folder
+		db.Instance.Table("user_email").Select("count(1)").
+			Where("user_id=? and starred=1 and is_read=0 and status<>?", ctx.UserID, consts.EmailStatusDel).Get(&count)
 	}
 	return count
 }

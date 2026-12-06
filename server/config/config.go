@@ -64,6 +64,9 @@ type Config struct {
 	DomainCertificates map[string]DomainCertificate `json:"domainCertificates"`
 	// DefaultQuotaMB applies to new users; 0 means unlimited.
 	DefaultQuotaMB int `json:"defaultQuotaMB"`
+	// TrashRetentionDays purges messages that sat in Trash for that many days.
+	// 0 keeps trashed mail until someone empties Trash by hand.
+	TrashRetentionDays int `json:"trashRetentionDays"`
 	// LimitFailedSignins bounds failed authentications: five failures within
 	// fifteen minutes block the source address for fifteen minutes, and an
 	// account is only blocked when many distinct addresses keep failing

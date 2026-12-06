@@ -40,8 +40,10 @@ const GROUPS = {
   errorNo: 0,
   data: [
     {id: 0, label: 'Inbox', tag: '{"type":0,"status":-1,"group_id":0}', unread: 3, children: []},
+    {id: 0, label: 'Starred', tag: '{"type":-1,"status":-1,"group_id":-1,"starred":1}', unread: 0, children: []},
     {id: 0, label: 'Sent', tag: '{"type":1,"status":-1,"group_id":0}', unread: 0, children: []},
     {id: 8, label: 'Work', tag: '{"group_id":8,"status":-1,"type":-1}', unread: 5, children: []},
+    {id: 0, label: 'Trash', tag: '{"type":-1,"status":3,"group_id":0}', unread: 0, children: []},
   ],
 }
 const ITEMS = [
@@ -61,6 +63,7 @@ async function openApp(options = {}) {
     const url = new URL(request.url())
     const json = (body) => request.respond({status: 200, contentType: 'application/json', body: JSON.stringify(body)})
     if (!url.pathname.startsWith('/api/')) return request.continue()
+    if (options.onApi) options.onApi(url.pathname, request.postData())
     if (url.pathname === '/api/user/info') return json(options.userReply || SESSION)
     if (url.pathname === '/api/group' || url.pathname === '/api/group/list') return json(GROUPS)
     if (url.pathname === '/api/logout') return json({errorNo: 0, data: null})
@@ -179,6 +182,36 @@ test('conversation view groups replies from different participants', async (t) =
   assert.equal(rows, 1, 'a reply from another participant should join the conversation')
   const badge = await page.$eval('.thread-count', el => el.textContent.trim())
   assert.equal(badge, '2')
+})
+
+test('the star column toggles a message without opening it', async (t) => {
+  const calls = []
+  const page = await openApp({onApi: (path, body) => calls.push({path, body})})
+  t.after(() => page.close())
+  await page.goto(`${baseURL}/#/`, {waitUntil: 'domcontentloaded'})
+  await page.waitForSelector('.star-btn')
+  assert.equal(await page.$eval('.star-btn', el => el.classList.contains('active')), false)
+  await page.click('.star-btn')
+  await page.waitForFunction(() => document.querySelector('.star-btn').classList.contains('active'))
+  const starred = calls.filter(call => call.path === '/api/email/star')
+  assert.equal(starred.length, 1, 'the star request was not sent')
+  assert.match(starred[0].body, /"starred":true/)
+  assert.ok((await page.evaluate(() => location.hash)).startsWith('#/'), 'the row opened instead of starring')
+})
+
+test('only the trash folder offers to empty itself', async (t) => {
+  const page = await openApp()
+  t.after(() => page.close())
+  await page.goto(`${baseURL}/#/`, {waitUntil: 'domcontentloaded'})
+  await page.waitForSelector('.menu-item')
+  await page.waitForSelector('.header-actions')
+  assert.equal(await page.$eval('.header-actions', el => el.innerText.includes('Empty trash')), false,
+      'the inbox offered to empty the trash')
+  await page.evaluate(() => {
+    const item = [...document.querySelectorAll('.menu-item')].find(el => el.innerText.trim() === 'Trash')
+    item.click()
+  })
+  await page.waitForFunction(() => document.querySelector('.header-actions').innerText.includes('Empty trash'))
 })
 
 test('a long snippet never pushes the date outside its row', async (t) => {

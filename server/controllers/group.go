@@ -34,6 +34,12 @@ func GetUserGroup(ctx *context.Context, w http.ResponseWriter, req *http.Request
 			Tag:   dto.SearchTag{Type: 0, Status: -1, GroupId: 0}.ToString(),
 		},
 		{
+			// Starred is a view, not a folder: it spans every mailbox the user
+			// owns and never moves a message.
+			Label: i18n.GetText(ctx.Lang, "starred"),
+			Tag:   dto.SearchTag{Type: -1, Status: -1, GroupId: -1, Starred: 1}.ToString(),
+		},
+		{
 			Label: i18n.GetText(ctx.Lang, "outbox"),
 			Tag:   dto.SearchTag{Type: 1, Status: -1}.ToString(),
 		},
