@@ -276,5 +276,6 @@ export default {
   "print_blocked": "Браузер заблокировал окно печати. Разрешите всплывающие окна для этого сайта.",
   "preview": "Предпросмотр",
   "storage": "Хранилище",
-  "storage_unlimited": "Без ограничений"
+  "storage_unlimited": "Без ограничений",
+  "search_all_folders": "Все папки"
 }

@@ -276,5 +276,6 @@ export default {
   "print_blocked": "Le navigateur a bloqué la fenêtre d'impression. Autorisez les fenêtres surgissantes pour ce site.",
   "preview": "Aperçu",
   "storage": "Stockage",
-  "storage_unlimited": "Illimité"
+  "storage_unlimited": "Illimité",
+  "search_all_folders": "Tous les dossiers"
 }

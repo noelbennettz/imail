@@ -74,6 +74,12 @@ func genSQL(ctx *context.Context, count bool, tagInfo dto.SearchTag, keyword str
 			from email e left join user_email ue on e.id=ue.email_id where ue.user_id = ? `
 	}
 
+	// A starred view and a global search both span every folder, so neither may
+	// use the inbox restriction further down. A global search that was started
+	// inside Trash or Junk keeps its status filter and therefore stays scoped.
+	spansFolders := tagInfo.Starred == 1 ||
+		(tagInfo.AllFolders && tagInfo.GroupId == -1 && tagInfo.Status == -1)
+
 	if tagInfo.Status != -1 {
 		switch tagInfo.Status {
 		case consts.EmailStatusDel:
@@ -87,9 +93,9 @@ func genSQL(ctx *context.Context, count bool, tagInfo dto.SearchTag, keyword str
 			sqlParams = append(sqlParams, tagInfo.Status, models.Junk)
 		}
 	} else if tagInfo.Status == -1 {
-		if tagInfo.Starred == 1 && tagInfo.Type == -1 {
-			// The starred view spans every folder, so it cannot use the inbox
-			// status filter; it only hides what the owner already discarded.
+		if spansFolders {
+			// Every-folder views cannot use the inbox status filter; they only
+			// hide what the owner already discarded.
 			sql += " and ue.status <> ?"
 			sqlParams = append(sqlParams, consts.EmailStatusDel)
 		} else if tagInfo.Type != 1 {
@@ -113,22 +119,44 @@ func genSQL(ctx *context.Context, count bool, tagInfo dto.SearchTag, keyword str
 
 	if tagInfo.Starred == 1 {
 		sql += " and ue.starred = 1"
-	} else if tagInfo.GroupId != -1 {
-		if tagInfo.GroupId > 0 {
-			sql += " and ue.group_id=? "
-			sqlParams = append(sqlParams, tagInfo.GroupId)
-		} else if tagInfo.GroupId == 0 && tagInfo.Status == -1 {
-			sql += " and (ue.group_id=? or ue.group_id=0)"
+	} else if !spansFolders {
+		if tagInfo.GroupId != -1 {
+			if tagInfo.GroupId > 0 {
+				sql += " and ue.group_id=? "
+				sqlParams = append(sqlParams, tagInfo.GroupId)
+			} else if tagInfo.GroupId == 0 && tagInfo.Status == -1 {
+				sql += " and (ue.group_id=? or ue.group_id=0)"
+				sqlParams = append(sqlParams, models.INBOX)
+			}
+		} else {
+			sql += " and (ue.group_id=0 or ue.group_id =?) "
 			sqlParams = append(sqlParams, models.INBOX)
 		}
-	} else {
-		sql += " and (ue.group_id=0 or ue.group_id =?) "
-		sqlParams = append(sqlParams, models.INBOX)
 	}
 
 	if keyword != "" {
-		sql += " and (subject like ? or text like ? )"
-		sqlParams = append(sqlParams, "%"+keyword+"%", "%"+keyword+"%")
+		// LOWER on both sides: PostgreSQL's LIKE is case-sensitive, MySQL's
+		// depends on the collation, and SQLite only folds ASCII. Folding here
+		// gives one behaviour on all three. Attachment names are not searched:
+		// the attachments column holds base64 bodies, so a LIKE over it would
+		// scan megabytes of noise.
+		like := "%" + strings.ToLower(keyword) + "%"
+		sql += " and (LOWER(e.subject) LIKE ? or LOWER(e.text) LIKE ? or LOWER(e.html) LIKE ?" +
+			" or LOWER(e.from_address) LIKE ? or LOWER(e.from_name) LIKE ?)"
+		for i := 0; i < 5; i++ {
+			sqlParams = append(sqlParams, like)
+		}
+	}
+
+	if from := strings.TrimSpace(tagInfo.From); from != "" {
+		like := "%" + strings.ToLower(from) + "%"
+		sql += " and (LOWER(e.from_address) LIKE ? or LOWER(e.from_name) LIKE ?)"
+		sqlParams = append(sqlParams, like, like)
+	}
+
+	if tagInfo.HasAttachment {
+		// The parser stores an empty list as "[]", so both spellings mean none.
+		sql += " and e.attachments <> '' and e.attachments <> '[]'"
 	}
 
 	if count {

@@ -276,5 +276,6 @@ export default {
   "print_blocked": "The browser blocked the print window. Allow pop-ups for this site.",
   "preview": "Preview",
   "storage": "Storage",
-  "storage_unlimited": "No limit"
+  "storage_unlimited": "No limit",
+  "search_all_folders": "All folders"
 }

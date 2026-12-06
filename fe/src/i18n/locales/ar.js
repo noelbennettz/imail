@@ -276,5 +276,6 @@ export default {
   "print_blocked": "منع المتصفح نافذة الطباعة. اسمح بالنوافذ المنبثقة لهذا الموقع.",
   "preview": "معاينة",
   "storage": "التخزين",
-  "storage_unlimited": "غير محدود"
+  "storage_unlimited": "غير محدود",
+  "search_all_folders": "كل المجلدات"
 }

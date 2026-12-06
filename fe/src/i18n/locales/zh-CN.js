@@ -276,5 +276,6 @@ export default {
   "print_blocked": "浏览器阻止了打印窗口，请允许此网站打开弹出窗口。",
   "preview": "预览",
   "storage": "存储空间",
-  "storage_unlimited": "无限制"
+  "storage_unlimited": "无限制",
+  "search_all_folders": "所有文件夹"
 }

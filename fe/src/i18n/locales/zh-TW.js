@@ -276,5 +276,6 @@ export default {
   "print_blocked": "瀏覽器阻擋了列印視窗，請允許此網站開啟彈出視窗。",
   "preview": "預覽",
   "storage": "儲存空間",
-  "storage_unlimited": "無限制"
+  "storage_unlimited": "無限制",
+  "search_all_folders": "所有資料夾"
 }

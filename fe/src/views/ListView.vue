@@ -3,6 +3,9 @@
     <div class="list-header">
       <div class="header-title">
         <h2>{{ keyword ? `${lang.search}: ${keyword}` : groupStore.name }}</h2>
+        <el-checkbox v-if="keyword" v-model="searchAll" @change="toggleSearchAll" class="search-scope">
+          {{ lang.search_all_folders }}
+        </el-checkbox>
       </div>
       <div class="header-actions">
         <el-button class="action-btn view-toggle" plain @click="toggleConversation">
@@ -200,6 +203,30 @@ const hasSelection = computed(() => selectedRows.value.length > 0)
 
 const defaultTag = () => (groupStore.tag || '{"type":0,"status":-1}')
 
+// A search defaults to the whole mailbox: people look for a message, not for a
+// message in the folder they happen to be standing in. The scope stays a
+// checkbox so a folder search is one click away.
+const searchAll = ref(localStorage.getItem('imail-search-all') !== 'false')
+
+const searchTag = () => {
+  let parsed
+  try {
+    parsed = JSON.parse(defaultTag())
+  } catch {
+    parsed = {type: 0, status: -1}
+  }
+  if (keyword.value && searchAll.value && parsed.starred !== 1) {
+    return JSON.stringify({type: -1, status: -1, group_id: -1, all_folders: true})
+  }
+  return JSON.stringify(parsed)
+}
+
+const toggleSearchAll = () => {
+  localStorage.setItem('imail-search-all', searchAll.value ? 'true' : 'false')
+  currentPage.value = 1
+  fetchList(1)
+}
+
 // The Trash folder is the only place a delete is permanent, so it is also the
 // only place that offers "empty trash".
 const isTrashFolder = computed(() => {
@@ -265,7 +292,7 @@ const fetchList = function (page = currentPage.value) {
   loading.value = true
   loadError.value = ''
   http.post("/api/email/list", {
-    tag: defaultTag(),
+    tag: searchTag(),
     page_size: pageSize,
     current_page: page,
     keyword: keyword.value
@@ -638,6 +665,11 @@ const pageChange = function (p) {
   color: var(--pm-text-primary);
   margin: 0;
   letter-spacing: -0.02em;
+}
+
+.search-scope {
+  margin-top: 4px;
+  font-size: 13px;
 }
 
 .header-actions {

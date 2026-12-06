@@ -56,9 +56,11 @@ shortest install path; this file is the reference for everything else.
   Starred view spans every folder), print, and download a message as `.eml`.
   Images and PDFs can be previewed in the browser; everything else stays a
   download.
-- **Search** covers the subject and the text body of the folder you are in. It
-  does not span folders, and it does not index HTML-only bodies or attachment
-  names; the Starred view is the way to keep a message findable across folders.
+- **Search** covers subject, text body, HTML body and the sender, and spans every
+  folder by default; a checkbox in the list header narrows it to the folder you
+  are standing in. Matching is case-insensitive on all three database backends.
+  Attachment names and date ranges are not searched, and there is no full-text
+  index (see [Scope and non-goals](#scope-and-non-goals)).
 - **Conversation view** loads five messages at a time. Scroll to the bottom or
   press “Load more” to continue. Each message has its own menu for viewing the
   original source or deleting that single message.
@@ -78,10 +80,11 @@ shortest install path; this file is the reference for everything else.
 Stating what iMail does not do is part of the specification: it explains why a
 feature is missing instead of leaving you to file a bug about it.
 
-- **No full-text index.** Search is a `LIKE` query over the subject and text
-  body of one folder. It is fast enough for a personal or small-team mailbox and
-  needs no index maintenance on three database dialects; on a mailbox of
-  hundreds of thousands of messages it will be slow.
+- **No full-text index.** Search is a `LIKE` query over subject, text, HTML and
+  the sender, optionally restricted to one folder. It is fast enough for a
+  personal or small-team mailbox and needs no index maintenance on three
+  database dialects; on a mailbox of hundreds of thousands of messages it will
+  be slow. Attachment names and date ranges are not searchable.
 - **No spam scoring, no learning filter, no antivirus.** iMail signs with DKIM,
   checks SPF, and can drop mail for unknown recipients when authentication
   fails (`spamFilterLevel`). If you need content scoring or attachment scanning,
@@ -412,7 +415,10 @@ another recipient is being retried, even when both are at the same domain.
 The mailbox supports:
 
 - Inbox, sent, drafts, junk, trash and custom folders.
-- Search across subject and message text **inside the current folder**.
+- Search across subject, message text, HTML body and sender. The list header has
+  an **All folders** checkbox: on (the default) the search spans the whole
+  mailbox, off it stays inside the current folder. Sender searches match the
+  address and the display name; attachment names are not searched.
 - Conversation mode with subject normalization across `Re:`, `Fwd:`, localized
   reply/forward prefixes and multiple folders.
 - Reply, reply-all and forward with quoted original content.

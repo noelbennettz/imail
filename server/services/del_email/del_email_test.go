@@ -7,22 +7,26 @@ import (
 
 	"github.com/noelbennettz/imail/config"
 	"github.com/noelbennettz/imail/db"
+	"github.com/noelbennettz/imail/internal/testdb"
 	"github.com/noelbennettz/imail/models"
 	"github.com/noelbennettz/imail/utils/context"
 )
 
 func openTestDB(t *testing.T) {
 	t.Helper()
-	oldConfig := config.Instance
-	config.Instance = &config.Config{
-		DbType: config.DBTypeSQLite,
-		DbDSN:  filepath.Join(t.TempDir(), "test.db"),
+	backend, _ := testdb.Backend()
+	engine := testdb.Open(t, filepath.Join(t.TempDir(), "test.db"), &models.Email{}, &models.UserEmail{})
+	oldEngine, oldConfig := db.Instance, config.Instance
+	db.Instance = engine
+	dbType := backend
+	if dbType == "" {
+		dbType = config.DBTypeSQLite
 	}
-	t.Cleanup(func() { config.Instance = oldConfig })
-	if err := db.Init("test"); err != nil {
-		t.Fatalf("init database: %v", err)
-	}
-	db.Instance.ShowSQL(false)
+	config.Instance = &config.Config{DbType: dbType}
+	t.Cleanup(func() {
+		db.Instance = oldEngine
+		config.Instance = oldConfig
+	})
 }
 
 func insertMessage(t *testing.T, status int8) (*models.Email, *models.UserEmail) {

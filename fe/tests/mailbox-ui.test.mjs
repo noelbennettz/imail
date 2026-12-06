@@ -214,6 +214,31 @@ test('only the trash folder offers to empty itself', async (t) => {
   await page.waitForFunction(() => document.querySelector('.header-actions').innerText.includes('Empty trash'))
 })
 
+test('a search looks in every folder unless the scope is narrowed', async (t) => {
+  const bodies = []
+  const page = await openApp({onApi: (path, body) => {
+    if (path === '/api/email/list') bodies.push(body)
+  }})
+  t.after(() => page.close())
+  await page.goto(`${baseURL}/#/?q=quarterly`, {waitUntil: 'domcontentloaded'})
+  await page.waitForSelector('.search-scope')
+  await page.waitForFunction(() => document.querySelectorAll('.mail-row-content').length > 0)
+
+  const first = JSON.parse(bodies[bodies.length - 1])
+  assert.equal(first.keyword, 'quarterly')
+  assert.match(first.tag, /"all_folders":true/)
+
+  // Unchecking the scope keeps the folder restriction in the request. The
+  // Element Plus checkbox hides the input, so it is clicked through the DOM.
+  await page.evaluate(() => document.querySelector('.search-scope input[type=checkbox]').click())
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)))
+  const last = JSON.parse(bodies[bodies.length - 1])
+  assert.equal(last.tag.includes('all_folders'), false)
+  // The default folder tag carries no group_id; an inbox request is what the
+  // server reads when it is absent.
+  assert.match(last.tag, /"type":0/)
+})
+
 test('a long snippet never pushes the date outside its row', async (t) => {
   const long = [{
     id: 3, title: 'A message with a very long preview', desc: 'long '.repeat(120),
