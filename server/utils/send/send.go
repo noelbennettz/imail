@@ -40,7 +40,7 @@ func (e *temporaryMXFallbackError) Unwrap() error {
 // Deliver sends already rendered MIME to fixed envelope recipients. The
 // outbound queue stores the rendered message, so a retry sends exactly the same
 // bytes and the DKIM signature stays valid.
-func Deliver(ctx *context.Context, from string, recipients []string, data []byte) (error, map[string]error) {
+func Deliver(ctx *context.Context, from string, recipients []string, data []byte) (map[string]error, error) {
 	fromDomain := config.Instance.Domain
 	if _, domain, found := strings.Cut(from, "@"); found && domain != "" {
 		fromDomain = domain
@@ -91,7 +91,7 @@ func IsPermanentSMTPResponse(err error) bool {
 	return isPermanentSMTPResponse(err)
 }
 
-func doSend(ctx *context.Context, fromDomain string, data []byte, to []*parsemail.User, from string) (error, map[string]error) {
+func doSend(ctx *context.Context, fromDomain string, data []byte, to []*parsemail.User, from string) (map[string]error, error) {
 	// Group by domain
 	toByDomain := map[mxDomain][]*parsemail.User{}
 	mxLookupErrors := map[mxDomain]error{}
@@ -222,9 +222,9 @@ func doSend(ctx *context.Context, fromDomain string, data []byte, to []*parsemai
 	})
 
 	if len(errEmailAddress) > 0 {
-		return errors.New("Delivery failed for the following recipients: " + array.Join(errEmailAddress, ",")), orgMap
+		return orgMap, errors.New("Delivery failed for the following recipients: " + array.Join(errEmailAddress, ","))
 	}
-	return nil, orgMap
+	return orgMap, nil
 }
 
 func isPermanentSMTPResponse(err error) bool {

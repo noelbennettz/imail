@@ -12,8 +12,8 @@ import (
 	"github.com/noelbennettz/imail/services/group"
 	"github.com/noelbennettz/imail/utils/context"
 	log "github.com/sirupsen/logrus"
+	"xorm.io/builder"
 )
-import . "xorm.io/builder"
 
 var emailColumnNames = []string{
 	"id", "type", "subject", "reply_to", "from_name", "from_address", "to", "bcc", "cc",
@@ -315,7 +315,7 @@ func joinEmails(ue []*response.UserEmailUIDData) []*response.EmailResponseData {
 	if len(emailIds) == 0 {
 		return ret
 	}
-	_ = db.Instance.Table("email").Select(emailColumns()).Where(Eq{"id": emailIds}).Find(&ret)
+	_ = db.Instance.Table("email").Select(emailColumns()).Where(builder.Eq{"id": emailIds}).Find(&ret)
 	for i, data := range ret {
 		mapped := ueMap[data.Id]
 		if mapped == nil {

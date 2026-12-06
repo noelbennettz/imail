@@ -44,10 +44,6 @@ func SetStarred(ctx *context.Context, w http.ResponseWriter, req *http.Request) 
 	response.NewSuccessResponse("success").FPrint(w)
 }
 
-type downloadEmlRequest struct {
-	ID int `json:"id"`
-}
-
 // DownloadEml serves one message as an .eml attachment, which is the only way
 // to take a message out of the mailbox in a form other clients can import. It
 // is a GET so it can be a plain link and the browser handles the download.

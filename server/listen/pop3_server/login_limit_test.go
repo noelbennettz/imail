@@ -89,7 +89,8 @@ type stubConn struct {
 	remote net.Addr
 }
 
-func (c stubConn) Read([]byte) (int, error)         { return 0, errors.New("not a real connection") }
+func (c stubConn) Read([]byte) (int, error) { return 0, errors.New("not a real connection") }
+
 func (c stubConn) Write([]byte) (int, error)        { return 0, errors.New("not a real connection") }
 func (c stubConn) Close() error                     { return nil }
 func (c stubConn) LocalAddr() net.Addr              { return c.remote }

@@ -253,11 +253,9 @@ func SSLIssue(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 		response.NewErrorResponse(response.ParamsError, "Domain is required", "").FPrint(w)
 		return
 	}
-	provider := "manual"
-	if payload.Mode == "dns-cloudflare" {
-		provider = "cloudflare"
-	}
-	if err := sslmgr.IssueForDomain(domain, payload.Mode, provider, strings.TrimSpace(payload.Token)); err != nil {
+	// The provider follows from the mode; IssueForDomain derives it, so the
+	// request only carries what the user chose.
+	if err := sslmgr.IssueForDomain(domain, payload.Mode, strings.TrimSpace(payload.Token)); err != nil {
 		response.NewErrorResponse(response.ServerError, err.Error(), "").FPrint(w)
 		return
 	}

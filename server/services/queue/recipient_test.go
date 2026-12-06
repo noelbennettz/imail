@@ -33,18 +33,18 @@ func TestPartialRecipientSuccessIsNeverResent(t *testing.T) {
 
 	var deliveries []string
 	worker := newTestWorker(func() time.Time { return now })
-	worker.deliver = func(_ *context.Context, entry *models.EmailQueue, _ *models.Email) (error, map[string]error) {
+	worker.deliver = func(_ *context.Context, entry *models.EmailQueue, _ *models.Email) (map[string]error, error) {
 		recipients, err := Recipients(entry)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 		deliveries = append(deliveries, recipients[0])
 		if recipients[0] == "accepted@remote.example" {
-			return nil, map[string]error{"remote.example": nil}
+			return map[string]error{"remote.example": nil}, nil
 		}
-		return errors.New("delivery failed for rejected@remote.example"), map[string]error{
+		return map[string]error{
 			"remote.example": &textproto.Error{Code: 550, Msg: "no such user"},
-		}
+		}, errors.New("delivery failed for rejected@remote.example")
 	}
 	if processed := worker.Drain(); processed != 2 {
 		t.Fatalf("Drain() = %d, want both rows", processed)

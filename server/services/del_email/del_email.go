@@ -11,9 +11,9 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cast"
 
+	"xorm.io/builder"
 	"xorm.io/xorm"
 )
-import . "xorm.io/builder"
 
 func DelEmail(ctx *context.Context, ids []int, forcedDel bool) error {
 	session := db.Instance.NewSession()
@@ -73,7 +73,7 @@ func DelByUID(ctx *context.Context, ids []int) error {
 	defer session.Rollback()
 	for _, id := range ids {
 		var ue models.UserEmail
-		if _, err := session.Table("user_email").Where(Eq{"id": id, "user_id": ctx.UserID}).Get(&ue); err != nil {
+		if _, err := session.Table("user_email").Where(builder.Eq{"id": id, "user_id": ctx.UserID}).Get(&ue); err != nil {
 			return err
 		}
 		if ue.ID == 0 {

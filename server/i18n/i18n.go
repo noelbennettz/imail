@@ -20,8 +20,8 @@ var (
 		"deleted":               "已删除",
 		"junk":                  "广告箱",
 		"starred":               "星标邮件",
-			"quota_exceeded":        "邮箱空间不足",
-}
+		"quota_exceeded":        "邮箱空间不足",
+	}
 	tw = map[string]string{
 		"all_email":             "全部郵件資料",
 		"inbox":                 "收件匣",
@@ -39,8 +39,8 @@ var (
 		"deleted":               "已刪除",
 		"junk":                  "垃圾郵件",
 		"starred":               "已加星號",
-			"quota_exceeded":        "信箱空間不足",
-}
+		"quota_exceeded":        "信箱空間不足",
+	}
 	en = map[string]string{
 		"all_email":             "All Mail",
 		"inbox":                 "Inbox",
@@ -58,8 +58,8 @@ var (
 		"deleted":               "Deleted",
 		"junk":                  "Junk",
 		"starred":               "Starred",
-			"quota_exceeded":        "Mailbox is full",
-}
+		"quota_exceeded":        "Mailbox is full",
+	}
 	fr = map[string]string{
 		"all_email": "Tous les messages", "inbox": "Boîte de réception", "outbox": "Envoyés",
 		"sketch": "Brouillons", "aperror": "Nom d'utilisateur ou mot de passe incorrect",

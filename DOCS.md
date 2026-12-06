@@ -137,6 +137,17 @@ feature is missing instead of leaving you to file a bug about it.
   the administration console can create accounts but cannot share one. Aliases
   cover the "one address, several people" case by delivering a copy to each
   target; they are not a mailbox that several people sign in to.
+- **No two-factor login and no self-service password reset.** A mailbox can sign
+  out every other device without changing the password, and an administrator can
+  reset a password, but there is no TOTP second factor and no reset link: the
+  mailbox owner has no way to recover an account alone. Use a long password and
+  keep an administrator account reachable.
+- **No per-device session list.** "Sign out everywhere" ends every other session,
+  but the server does not keep a list of devices with last-seen times, so a
+  single session cannot be revoked selectively.
+- **No mbox import.** A folder exports as mbox, but the import takes `.eml`
+  files only: splitting an archive means guessing where one message ends, and a
+  wrong guess scatters one mailbox across another.
 
 ## Installation
 

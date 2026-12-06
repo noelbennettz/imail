@@ -70,26 +70,26 @@ func NewEmailAuthentication(spfPassed, dkimPassed bool) *EmailAuthentication {
 
 // Email is the type used for email messages
 type Email struct {
-	ReplyTo        []*User
-	From           *User
-	To             []*User
-	Bcc            []*User
-	Cc             []*User
-	Subject        string
-	Text           []byte // Plaintext message (optional)
-	HTML           []byte // Html message (optional)
-	Sender         *User  // override From as SMTP envelope sender (optional)
-	Headers        textproto.MIMEHeader
-	Attachments    []*Attachment
-	ReadReceipt    []string
-	Date           string
-	Status         int // 0 = not sent, 1 = sent, 2 = send failed, 3 = deleted, 5 = spam
-	MessageId      int64
-	MsgID          string // RFC-compliant Message-ID, persisted in DB
+	ReplyTo     []*User
+	From        *User
+	To          []*User
+	Bcc         []*User
+	Cc          []*User
+	Subject     string
+	Text        []byte // Plaintext message (optional)
+	HTML        []byte // Html message (optional)
+	Sender      *User  // override From as SMTP envelope sender (optional)
+	Headers     textproto.MIMEHeader
+	Attachments []*Attachment
+	ReadReceipt []string
+	Date        string
+	Status      int // 0 = not sent, 1 = sent, 2 = send failed, 3 = deleted, 5 = spam
+	MessageId   int64
+	MsgID       string // RFC-compliant Message-ID, persisted in DB
 	// InReplyTo is the single id this message answers, References is the chain
 	// that came before it. Both are stored without angle brackets.
-	InReplyTo  string
-	References []string
+	InReplyTo      string
+	References     []string
 	Size           int
 	Authentication *EmailAuthentication
 }

@@ -94,7 +94,7 @@ func GetDomainCertificateInfo(domain string) DomainCertificateInfo {
 }
 
 // IssueForDomain obtains a certificate that covers domain and its mail hosts.
-func IssueForDomain(domain, mode, provider, token string) error {
+func IssueForDomain(domain, mode, token string) error {
 	if GetStatus().State == StatusPending {
 		return errors.New("another certificate request is already in progress")
 	}
@@ -115,6 +115,7 @@ func IssueForDomain(domain, mode, provider, token string) error {
 	}
 
 	sslType := config.SSLTypeAutoHTTP
+	var provider string
 	switch mode {
 	case "http":
 		sslType = config.SSLTypeAutoHTTP
@@ -184,7 +185,7 @@ func RenewDueDomainCertificates() {
 			continue
 		}
 		log.Infof("renewing certificate for domain %s", domain)
-		if err := IssueForDomain(domain, certificate.Mode, certificate.Provider, certificate.Token); err != nil {
+		if err := IssueForDomain(domain, certificate.Mode, certificate.Token); err != nil {
 			log.Errorf("domain %s certificate renewal failed: %+v", domain, err)
 		}
 		return

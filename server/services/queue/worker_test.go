@@ -17,15 +17,15 @@ import (
 	"github.com/noelbennettz/imail/utils/smtp"
 )
 
-func temporaryFailure() (error, map[string]error) {
-	return errors.New("dial timeout"), map[string]error{"example.net": &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("i/o timeout")}}
+func temporaryFailure() (map[string]error, error) {
+	return map[string]error{"example.net": &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("i/o timeout")}}, errors.New("dial timeout")
 }
 
-func permanentDeliveryFailure() (error, map[string]error) {
-	return errors.New("delivery failed"), map[string]error{"example.net": &textproto.Error{Code: 550, Msg: "mailbox unavailable"}}
+func permanentDeliveryFailure() (map[string]error, error) {
+	return map[string]error{"example.net": &textproto.Error{Code: 550, Msg: "mailbox unavailable"}}, errors.New("delivery failed")
 }
 
-func success(*context.Context, *models.EmailQueue, *models.Email) (error, map[string]error) {
+func success(*context.Context, *models.EmailQueue, *models.Email) (map[string]error, error) {
 	return nil, nil
 }
 
@@ -43,7 +43,7 @@ func TestWorkerRetriesTemporaryFailureWithBackoff(t *testing.T) {
 	entry := enqueueAt(t, engine, email, now, "recipient@example.net")
 
 	worker := newTestWorker(func() time.Time { return now })
-	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (error, map[string]error) {
+	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (map[string]error, error) {
 		return temporaryFailure()
 	}
 
@@ -94,7 +94,7 @@ func TestWorkerBackoffGrowsWithEachAttempt(t *testing.T) {
 	entry := enqueueAt(t, engine, email, now, "recipient@example.net")
 
 	worker := newTestWorker(func() time.Time { return now })
-	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (error, map[string]error) {
+	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (map[string]error, error) {
 		return temporaryFailure()
 	}
 
@@ -116,7 +116,7 @@ func TestWorkerPermanentFailureFailsImmediately(t *testing.T) {
 	entry := enqueue(t, engine, email, "recipient@example.net")
 
 	worker := newTestWorker(time.Now)
-	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (error, map[string]error) {
+	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (map[string]error, error) {
 		return permanentDeliveryFailure()
 	}
 	if processed := worker.Drain(); processed != 1 {
@@ -142,7 +142,7 @@ func TestWorkerGivesUpAfterRetryWindow(t *testing.T) {
 	entry := enqueueAt(t, engine, email, longAgo, "recipient@example.net")
 
 	worker := newTestWorker(time.Now)
-	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (error, map[string]error) {
+	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (map[string]error, error) {
 		return temporaryFailure()
 	}
 	worker.Drain()
@@ -162,7 +162,7 @@ func TestConcurrentWorkersDeliverOnce(t *testing.T) {
 
 	now := time.Now()
 	var sends atomic.Int32
-	deliver := func(*context.Context, *models.EmailQueue, *models.Email) (error, map[string]error) {
+	deliver := func(*context.Context, *models.EmailQueue, *models.Email) (map[string]error, error) {
 		sends.Add(1)
 		time.Sleep(50 * time.Millisecond)
 		return nil, nil
@@ -192,7 +192,7 @@ func TestWorkerResumesPendingEntriesOnStart(t *testing.T) {
 	var sends atomic.Int32
 	worker := NewWorker()
 	worker.Interval = 10 * time.Millisecond
-	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (error, map[string]error) {
+	worker.deliver = func(*context.Context, *models.EmailQueue, *models.Email) (map[string]error, error) {
 		sends.Add(1)
 		return nil, nil
 	}
@@ -317,13 +317,13 @@ func TestWorkerDeliversOverLoopbackSMTP(t *testing.T) {
 
 	addr, received := startLoopbackSMTP(t)
 	worker := newTestWorker(time.Now)
-	worker.deliver = func(ctx *context.Context, entry *models.EmailQueue, email *models.Email) (error, map[string]error) {
+	worker.deliver = func(ctx *context.Context, entry *models.EmailQueue, email *models.Email) (map[string]error, error) {
 		recipients, err := Recipients(entry)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 		if err := smtp.SendMailUnsafe("", addr, nil, entry.EnvelopeFrom, "example.com", recipients, []byte(email.RawMIME)); err != nil {
-			return err, nil
+			return nil, err
 		}
 		return nil, nil
 	}
@@ -370,10 +370,10 @@ func TestRetryOnlyContactsTheOutstandingDomain(t *testing.T) {
 	var mu sync.Mutex
 	var contacted []string
 	worker := newTestWorker(func() time.Time { return now })
-	worker.deliver = func(_ *context.Context, entry *models.EmailQueue, _ *models.Email) (error, map[string]error) {
+	worker.deliver = func(_ *context.Context, entry *models.EmailQueue, _ *models.Email) (map[string]error, error) {
 		recipients, err := Recipients(entry)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 		mu.Lock()
 		contacted = append(contacted, recipients...)
@@ -398,10 +398,10 @@ func TestRetryOnlyContactsTheOutstandingDomain(t *testing.T) {
 	// The retry may only contact the domain that failed.
 	contacted = nil
 	now = now.Add(time.Minute)
-	worker.deliver = func(_ *context.Context, entry *models.EmailQueue, _ *models.Email) (error, map[string]error) {
+	worker.deliver = func(_ *context.Context, entry *models.EmailQueue, _ *models.Email) (map[string]error, error) {
 		recipients, err := Recipients(entry)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 		mu.Lock()
 		contacted = append(contacted, recipients...)

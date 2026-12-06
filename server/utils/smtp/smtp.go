@@ -36,10 +36,7 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-var (
-	NoSupportSTARTTLSError = errors.New("smtp: server doesn't support STARTTLS")
-	EOFError               = errors.New("EOF")
-)
+var ErrNoSupportSTARTTLS = errors.New("smtp: server doesn't support STARTTLS")
 
 const outboundSMTPQuitWriteTimeout = 250 * time.Millisecond
 
@@ -473,7 +470,7 @@ func SendMail(domain string, addr string, a smtp.Auth, from string, fromDomain s
 		return err
 	}
 	if ok, _ := c.Extension("STARTTLS"); !ok {
-		return NoSupportSTARTTLSError
+		return ErrNoSupportSTARTTLS
 	}
 
 	var config *tls.Config

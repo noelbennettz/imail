@@ -10,7 +10,7 @@ import (
 )
 
 func TestBuildTLSConfigEnforcesSNI(t *testing.T) {
-	cfg := BuildTLSConfig(tls.Certificate{}, tls.VersionTLS12, tls.VersionTLS13,
+	cfg := BuildTLSConfigMulti(nil, nil, tls.VersionTLS12, tls.VersionTLS13,
 		[]string{"mail.example.test", "smtp.example.test"}, true)
 
 	if cfg.MinVersion != tls.VersionTLS12 || cfg.MaxVersion != tls.VersionTLS13 {
@@ -34,7 +34,7 @@ func TestBuildTLSConfigEnforcesSNI(t *testing.T) {
 }
 
 func TestBuildTLSConfigCanDisableSNI(t *testing.T) {
-	cfg := BuildTLSConfig(tls.Certificate{}, tls.VersionTLS12, tls.VersionTLS13, nil, false)
+	cfg := BuildTLSConfigMulti(nil, nil, tls.VersionTLS12, tls.VersionTLS13, nil, false)
 	if cfg.GetConfigForClient != nil {
 		t.Fatal("SNI callback should be nil when enforcement is disabled")
 	}

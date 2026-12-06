@@ -209,17 +209,6 @@ func BuildTLSConfigMulti(defaultCert *tls.Certificate, byName map[string]*tls.Ce
 	return cfg
 }
 
-// BuildTLSConfig applies the TLS 1.2/1.3 policy and optional strict SNI
-// validation shared by all TLS listeners.
-//
-// When enforceSNI is true the handshake is refused if the client sends no
-// server name or a name outside the configured host set. This is the
-// behaviour required for the internal deployment: connecting by bare IP or
-// with a foreign domain must not complete a TLS exchange.
-func BuildTLSConfig(cert tls.Certificate, minVersion, maxVersion uint16, hosts []string, enforceSNI bool) *tls.Config {
-	return BuildTLSConfigMulti(&cert, nil, minVersion, maxVersion, hosts, enforceSNI)
-}
-
 // TLSVersion parses a configured TLS version string. Only 1.2 and 1.3 are
 // accepted; anything else falls back to the supplied default.
 func TLSVersion(value string, fallback uint16) uint16 {

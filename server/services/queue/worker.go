@@ -16,7 +16,7 @@ import (
 
 // deliveryFunc delivers one queued entry. It is a field so tests can point it
 // at a loopback SMTP server instead of the real MX lookup.
-type deliveryFunc func(ctx *context.Context, entry *models.EmailQueue, email *models.Email) (error, map[string]error)
+type deliveryFunc func(ctx *context.Context, entry *models.EmailQueue, email *models.Email) (map[string]error, error)
 
 // Worker drains the outbound queue. One worker runs per process; the database
 // lease, not the process count, is what keeps a row from being delivered twice.
@@ -145,7 +145,7 @@ func (w *Worker) process(entry *models.EmailQueue) {
 		return
 	}
 
-	deliveryErr, domainErrors := w.deliverEntry(ctx, entry, &email)
+	domainErrors, deliveryErr := w.deliverEntry(ctx, entry, &email)
 	if deliveryErr == nil {
 		logAttempt(ctx, entry, recipients, "delivered", nil)
 		if err := MarkDelivered(ctx, entry, now); err != nil {
@@ -191,18 +191,18 @@ func (w *Worker) retry(ctx *context.Context, entry *models.EmailQueue, recipient
 }
 
 // deliverEntry sends the stored MIME with the existing MX/TLS logic.
-func (w *Worker) deliverEntry(ctx *context.Context, entry *models.EmailQueue, email *models.Email) (error, map[string]error) {
+func (w *Worker) deliverEntry(ctx *context.Context, entry *models.EmailQueue, email *models.Email) (map[string]error, error) {
 	if w.deliver != nil {
 		return w.deliver(ctx, entry, email)
 	}
 	recipients, err := Recipients(entry)
 	if err != nil {
-		return err, nil
+		return nil, err
 	}
 	local, remote := splitQueueRecipients(recipients)
 	if len(local) > 0 {
 		if localErr := deliverLocal(ctx, email, local); localErr != nil {
-			return localErr, map[string]error{"local": localErr}
+			return map[string]error{"local": localErr}, localErr
 		}
 	}
 	if len(remote) == 0 {
@@ -215,7 +215,7 @@ func (w *Worker) deliverEntry(ctx *context.Context, entry *models.EmailQueue, em
 		data = parsemail.NewEmailFromModel(*email).BuildBytes(ctx, true)
 	}
 	if len(data) == 0 {
-		return fmt.Errorf("email %d has no message body", email.Id), nil
+		return nil, fmt.Errorf("email %d has no message body", email.Id)
 	}
 	return send.Deliver(ctx, entry.EnvelopeFrom, remote, data)
 }

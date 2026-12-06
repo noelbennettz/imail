@@ -7,26 +7,26 @@ import (
 )
 
 type Email struct {
-	Id           int            `xorm:"id pk unsigned int autoincr notnull" json:"id"`
-	Type         int8           `xorm:"type tinyint(4) notnull default(0) comment('email type, 0: received, 1: sent')" json:"type"`
-	Subject      string         `xorm:"subject varchar(1000) notnull default('') comment('email subject')" json:"subject"`
-	ReplyTo      string         `xorm:"reply_to text comment('reply-to')" json:"reply_to"`
-	FromName     string         `xorm:"from_name varchar(50) notnull default('') comment('sender name')" json:"from_name"`
-	FromAddress  string         `xorm:"from_address varchar(100) notnull default('') comment('sender email address')" json:"from_address"`
-	To           string         `xorm:"to text comment('recipient addresses')" json:"to"`
-	Bcc          string         `xorm:"bcc text comment('bcc')" json:"bcc"`
-	Cc           string         `xorm:"cc text comment('cc')" json:"cc"`
-	Text         sql.NullString `xorm:"text text comment('plain text content')" json:"text"`
-	Html         sql.NullString `xorm:"html mediumtext comment('html content')" json:"html"`
-	Sender       string         `xorm:"sender text comment('sender')" json:"sender"`
-	Attachments  string         `xorm:"attachments longtext comment('attachments')" json:"attachments"`
-	RawMIME      string         `xorm:"raw_mime longtext comment('raw MIME source')" json:"-"`
-	SPFCheck     int8           `xorm:"spf_check tinyint(1) comment('whether spf validation passed')" json:"spf_check"`
-	DKIMCheck    int8           `xorm:"dkim_check tinyint(1) comment('whether dkim validation passed')" json:"dkim_check"`
+	Id          int            `xorm:"id pk unsigned int autoincr notnull" json:"id"`
+	Type        int8           `xorm:"type tinyint(4) notnull default(0) comment('email type, 0: received, 1: sent')" json:"type"`
+	Subject     string         `xorm:"subject varchar(1000) notnull default('') comment('email subject')" json:"subject"`
+	ReplyTo     string         `xorm:"reply_to text comment('reply-to')" json:"reply_to"`
+	FromName    string         `xorm:"from_name varchar(50) notnull default('') comment('sender name')" json:"from_name"`
+	FromAddress string         `xorm:"from_address varchar(100) notnull default('') comment('sender email address')" json:"from_address"`
+	To          string         `xorm:"to text comment('recipient addresses')" json:"to"`
+	Bcc         string         `xorm:"bcc text comment('bcc')" json:"bcc"`
+	Cc          string         `xorm:"cc text comment('cc')" json:"cc"`
+	Text        sql.NullString `xorm:"text text comment('plain text content')" json:"text"`
+	Html        sql.NullString `xorm:"html mediumtext comment('html content')" json:"html"`
+	Sender      string         `xorm:"sender text comment('sender')" json:"sender"`
+	Attachments string         `xorm:"attachments longtext comment('attachments')" json:"attachments"`
+	RawMIME     string         `xorm:"raw_mime longtext comment('raw MIME source')" json:"-"`
+	SPFCheck    int8           `xorm:"spf_check tinyint(1) comment('whether spf validation passed')" json:"spf_check"`
+	DKIMCheck   int8           `xorm:"dkim_check tinyint(1) comment('whether dkim validation passed')" json:"dkim_check"`
 	// SpamScore counts the spam signals that fired on delivery; SpamReason
 	// explains the verdict in words, so a message in Junk can say why.
-	SpamScore  int    `xorm:"spam_score int notnull default(0) comment('number of spam signals on delivery')" json:"spam_score"`
-	SpamReason string `xorm:"spam_reason varchar(255) notnull default('') comment('why it was classified as spam')" json:"spam_reason"`
+	SpamScore    int            `xorm:"spam_score int notnull default(0) comment('number of spam signals on delivery')" json:"spam_score"`
+	SpamReason   string         `xorm:"spam_reason varchar(255) notnull default('') comment('why it was classified as spam')" json:"spam_reason"`
 	Status       int8           `xorm:"status tinyint(4) notnull default(0) comment('0 not sent, 1 sent, 2 send failed')" json:"status"` // 0 = not sent, 1 = sent, 2 = send failed
 	CronSendTime time.Time      `xorm:"cron_send_time comment('scheduled send time')" json:"cron_send_time"`
 	UpdateTime   time.Time      `xorm:"update_time updated comment('update time')" json:"update_time"`
@@ -80,7 +80,7 @@ func (d *Email) MarshalJSON() ([]byte, error) {
 		Error        string        `json:"error"`
 		Attachments  []attachments `json:"attachments"`
 	}{
-		Alias:        (Alias)(*d),
+		Alias:        Alias(*d),
 		CronSendTime: d.CronSendTime.UTC().Format(time.RFC3339),
 		UpdateTime:   d.UpdateTime.UTC().Format(time.RFC3339),
 		CreateTime:   d.CreateTime.UTC().Format(time.RFC3339),
