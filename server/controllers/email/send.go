@@ -38,6 +38,10 @@ type sendRequest struct {
 	Sender      user         `json:"sender"` // override From as SMTP envelope sender (optional)
 	ReadReceipt []string     `json:"read_receipt"`
 	Attachments []attachment `json:"attrs"`
+	// HoldSeconds delays delivery, which gives the sender a window to undo the
+	// send before any remote server has seen the message. It is capped: a long
+	// hold would be a scheduled send, which this server does not offer.
+	HoldSeconds int `json:"hold_seconds"`
 }
 
 type user struct {
@@ -188,6 +192,19 @@ func Send(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 	)
 	queued := len(allRecipients) > 0
 
+	// The undo window: zero means "send now", anything else is capped so this
+	// never becomes a scheduled send.
+	hold := time.Duration(reqData.HoldSeconds) * time.Second
+	if hold < 0 {
+		hold = 0
+	}
+	if hold > maxSendHold {
+		hold = maxSendHold
+	}
+	if !queued {
+		hold = 0
+	}
+
 	initialStatus := int8(consts.EmailStatusSent)
 	initialError := sql.NullString{}
 	if queued {
@@ -245,6 +262,12 @@ func Send(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 		if err != nil {
 			return err
 		}
+		// A hold keeps every row out of the worker's reach until it expires.
+		if hold > 0 {
+			for i := range entries {
+				entries[i].NextAttempt = entries[i].NextAttempt.Add(hold)
+			}
+		}
 		for i := range entries {
 			if _, err := session.Insert(&entries[i]); err != nil {
 				return err
@@ -263,8 +286,15 @@ func Send(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 
 	log.WithContext(ctx).Infof("Webmail message %d queued for %d recipient(s)", modelEmail.Id, len(allRecipients))
 
-	response.NewSuccessResponse(i18n.GetText(ctx.Lang, "succ")).FPrint(w)
+	response.NewSuccessResponse(map[string]any{
+		"id":           modelEmail.Id,
+		"hold_seconds": int(hold / time.Second),
+	}).FPrint(w)
 }
+
+// maxSendHold bounds the undo window. A longer delay would be a scheduled send,
+// and the queue is not a scheduler.
+const maxSendHold = 60 * time.Second
 
 // webmailPendingError marks a composed message that is waiting in the outbound
 // queue, so the sent folder shows why it is not marked sent yet.

@@ -296,5 +296,9 @@ export default {
   "signature": "签名",
   "signature_ph": "例如电话号码或一句结尾",
   "profile_saved": "个人资料已保存",
-  "err_name_required": "显示名称不能为空"
+  "err_name_required": "显示名称不能为空",
+  "message_held": "邮件暂时保留",
+  "undo_send": "撤销",
+  "undo_send_failed": "无法撤回，邮件可能已经发出",
+  "send_cancelled": "已取消发送"
 }

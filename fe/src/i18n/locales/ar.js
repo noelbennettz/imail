@@ -296,5 +296,9 @@ export default {
   "signature": "التوقيع",
   "signature_ph": "مثل رقم هاتفك أو عبارة ختامية",
   "profile_saved": "تم حفظ الملف الشخصي",
-  "err_name_required": "الاسم المعروض مطلوب"
+  "err_name_required": "الاسم المعروض مطلوب",
+  "message_held": "الرسالة محتجزة لحظة",
+  "undo_send": "تراجع",
+  "undo_send_failed": "تعذّر سحب الرسالة، فربما تكون في الطريق بالفعل",
+  "send_cancelled": "أُلغي الإرسال"
 }

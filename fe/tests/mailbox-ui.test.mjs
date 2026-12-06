@@ -73,6 +73,9 @@ async function openApp(options = {}) {
     if (url.pathname === '/api/email/detail') {
       return json(options.detailReply || {errorNo: 0, data: {}})
     }
+    if (url.pathname === '/api/email/send') {
+      return json(options.sendReply || {errorNo: 0, data: {id: 5, hold_seconds: 10}})
+    }
     return json({errorNo: 0, data: {}})
   })
   return page

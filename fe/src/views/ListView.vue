@@ -1,5 +1,9 @@
 <template>
   <div class="list-view-container">
+    <div v-if="undoSeconds > 0" class="undo-toast" role="status" aria-live="polite">
+      <span>{{ lang.message_held }}</span>
+      <el-button size="small" text @click="undoSend">{{ lang.undo_send }} ({{ undoSeconds }}s)</el-button>
+    </div>
     <div class="list-header">
       <div class="header-title">
         <h2>{{ keyword ? `${lang.search}: ${keyword}` : groupStore.name }}</h2>
@@ -179,6 +183,7 @@ import {Delete, DeleteFilled, Hide, Star, StarFilled, View, Folder, EditPen, War
 import {useRoute, useRouter} from 'vue-router'
 import {ref, watch, computed, onMounted, onUnmounted} from 'vue'
 import useGroupStore from '../stores/group'
+import {useGlobalStatusStore} from '../stores/useGlobalStatusStore'
 import lang from '../i18n/i18n';
 import {http} from "@/utils/axios";
 import {confirmAction} from "@/utils/confirm";
@@ -187,6 +192,7 @@ import {ElMessage} from "element-plus";
 const router = useRouter();
 const route = useRoute();
 const groupStore = useGroupStore()
+const globalStatus = useGlobalStatusStore()
 const groupList = ref([])
 const taskTableDataRef = ref(null)
 const selectedRows = ref([])
@@ -610,6 +616,55 @@ const onKeyDown = (event) => {
 onMounted(() => window.addEventListener('keydown', onKeyDown))
 onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
 
+// The undo window belongs to the store, so it survives the navigation from the
+// composer to this list. The countdown is local; it clears itself when the
+// window closes.
+const undoSeconds = ref(0)
+let undoTimer = null
+
+const tickUndo = () => {
+  const pending = globalStatus.pendingSend
+  if (!pending) {
+    undoSeconds.value = 0
+    clearInterval(undoTimer)
+    undoTimer = null
+    return
+  }
+  const left = Math.ceil((pending.until - Date.now()) / 1000)
+  undoSeconds.value = left > 0 ? left : 0
+  if (left <= 0) {
+    globalStatus.clearPendingSend()
+    clearInterval(undoTimer)
+    undoTimer = null
+  }
+}
+
+watch(() => globalStatus.pendingSend, (pending) => {
+  clearInterval(undoTimer)
+  undoTimer = null
+  tickUndo()
+  if (pending && undoSeconds.value > 0) {
+    undoTimer = setInterval(tickUndo, 1000)
+  }
+}, {immediate: true})
+
+const undoSend = () => {
+  const pending = globalStatus.pendingSend
+  if (!pending) return
+  http.post('/api/email/send/cancel', {id: pending.id}).then(res => {
+    if (res.errorNo !== 0) {
+      ElMessage.error(lang.undo_send_failed)
+      return
+    }
+    ElMessage.success(lang.send_cancelled)
+    globalStatus.clearPendingSend()
+    groupStore.refreshItems()
+    fetchList(currentPage.value)
+  }).catch(() => {})
+}
+
+onUnmounted(() => clearInterval(undoTimer))
+
 const pageChange = function (p) {
   currentPage.value = p
   fetchList(p)
@@ -617,6 +672,27 @@ const pageChange = function (p) {
 </script>
 
 <style scoped>
+.undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--md-sys-color-inverse-surface, #303030);
+  color: var(--md-sys-color-inverse-on-surface, #f5f5f5);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  font-size: 14px;
+}
+
+.undo-toast .el-button {
+  color: var(--md-sys-color-inverse-primary, #a8c7fa);
+}
+
 .list-view-container {
   display: flex;
   flex-direction: column;

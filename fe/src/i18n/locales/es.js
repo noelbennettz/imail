@@ -296,5 +296,9 @@ export default {
   "signature": "Firma",
   "signature_ph": "Por ejemplo tu teléfono o una despedida",
   "profile_saved": "Perfil guardado",
-  "err_name_required": "Se requiere un nombre visible"
+  "err_name_required": "Se requiere un nombre visible",
+  "message_held": "Mensaje retenido un momento",
+  "undo_send": "Deshacer",
+  "undo_send_failed": "No se pudo retirar el mensaje; puede que ya esté en camino",
+  "send_cancelled": "Envío cancelado"
 }

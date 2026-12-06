@@ -65,6 +65,13 @@ shortest install path; this file is the reference for everything else.
   Starred view spans every folder), print, and download a message as `.eml`.
   Images and PDFs can be previewed in the browser; everything else stays a
   download.
+- Undo a send: after **Send**, the message waits ten seconds in the outbound
+  queue while the list shows an **Undo** button. Clicking it deletes the queued
+  message and the copy in Sent, so nobody received anything. Once a worker has
+  started delivering to any recipient the button fails on purpose — part of the
+  world already has the message, and pretending otherwise would be a lie. The
+  hold is capped at 60 seconds; a longer delay would be a scheduled send, which
+  this server does not offer.
 - **Server-side drafts**: the composer autosaves into the Drafts folder —
   recipients, subject, body and attachments — so a draft continues on another
   device. Clicking a draft in the list reopens it in the composer rather than

@@ -545,7 +545,10 @@ const send = function (formEl) {
       subject: ruleForm.subject,
       text: text,
       html: valueHtml.value,
-      attrs: fileList
+      attrs: fileList,
+      // A short hold gives the sender a window to take the message back before
+      // any remote server has seen it.
+      hold_seconds: 10
     }).then(res => {
       sending.value = false
       if (res.errorNo === 0) {
@@ -557,6 +560,8 @@ const send = function (formEl) {
           http.post('/api/email/del', {ids: [draftId.value], forcedDel: true}, {silent: true}).catch(() => {})
           draftId.value = 0
         }
+        const data = res.data || {}
+        globalStatus.startPendingSend(data.id, data.hold_seconds)
         ElMessage.success(lang.succ_send)
         groupStore.name = lang.outbox
         groupStore.tag = '{"type":1,"status":-1}'

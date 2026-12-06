@@ -296,5 +296,9 @@ export default {
   "signature": "Signature",
   "signature_ph": "Par exemple votre numéro de téléphone ou une formule",
   "profile_saved": "Profil enregistré",
-  "err_name_required": "Un nom affiché est requis"
+  "err_name_required": "Un nom affiché est requis",
+  "message_held": "Message retenu un instant",
+  "undo_send": "Annuler",
+  "undo_send_failed": "Le message n'a pas pu être retiré ; il est peut-être déjà parti",
+  "send_cancelled": "Envoi annulé"
 }

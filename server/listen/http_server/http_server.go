@@ -54,6 +54,7 @@ func router(mux *http.ServeMux) {
 	mux.HandleFunc("/api/email/source", contextIterceptor(email.EmailSource))
 	mux.HandleFunc("/api/email/move", contextIterceptor(email.Move))
 	mux.HandleFunc("/api/email/send", contextIterceptor(email.Send))
+	mux.HandleFunc("/api/email/send/cancel", contextIterceptor(email.CancelSend))
 	mux.HandleFunc("/api/settings/modify_password", contextIterceptor(controllers.ModifyPassword))
 	mux.HandleFunc("/api/admin/security", contextIterceptor(controllers.SecuritySettings))
 	mux.HandleFunc("/api/admin/security/save", contextIterceptor(controllers.SaveSecuritySettings))

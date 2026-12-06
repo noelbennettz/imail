@@ -10,7 +10,11 @@ const useGlobalStatusStore = defineStore('useGlobalStatusStore', {
     state() {
         return {
             userInfos: {},
-            mobileDrawerVisible: false
+            mobileDrawerVisible: false,
+            // A message that was just sent with a hold. The list view shows an
+            // undo button until the window closes, because the composer is gone
+            // by then.
+            pendingSend: null
         }
     },
     getters: {
@@ -19,6 +23,16 @@ const useGlobalStatusStore = defineStore('useGlobalStatusStore', {
         }
     },
     actions: {
+        startPendingSend(id, seconds) {
+            if (!id || !seconds) {
+                this.pendingSend = null
+                return
+            }
+            this.pendingSend = {id, seconds, until: Date.now() + seconds * 1000}
+        },
+        clearPendingSend() {
+            this.pendingSend = null
+        },
         init(callback) {
             const done = typeof callback === 'function' ? callback : () => {}
             if (!pendingInit) {
@@ -39,6 +53,7 @@ const useGlobalStatusStore = defineStore('useGlobalStatusStore', {
         reset() {
             this.userInfos = {}
             this.mobileDrawerVisible = false
+            this.pendingSend = null
         }
     }
 })
