@@ -300,5 +300,8 @@ export default {
   "message_held": "Mensaje retenido un momento",
   "undo_send": "Deshacer",
   "undo_send_failed": "No se pudo retirar el mensaje; puede que ya esté en camino",
-  "send_cancelled": "Envío cancelado"
+  "send_cancelled": "Envío cancelado",
+  "sign_out_everywhere": "Cerrar sesión en todas partes",
+  "sign_out_everywhere_desc": "Cierra la sesión de este buzón en todos los demás navegadores y dispositivos; este sigue abierto.",
+  "sign_out_everywhere_done": "Se cerraron todas las demás sesiones"
 }

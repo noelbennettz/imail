@@ -300,5 +300,8 @@ export default {
   "message_held": "Message held for a moment",
   "undo_send": "Undo",
   "undo_send_failed": "The message could not be withdrawn; it may already be on its way",
-  "send_cancelled": "Send cancelled"
+  "send_cancelled": "Send cancelled",
+  "sign_out_everywhere": "Sign out everywhere",
+  "sign_out_everywhere_desc": "Signs every other browser and device out of this mailbox. This one stays signed in.",
+  "sign_out_everywhere_done": "All other sessions were signed out"
 }

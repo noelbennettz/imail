@@ -21,6 +21,24 @@ func Login(ctx context.Context, user *models.User) error {
 	return nil
 }
 
+// SignOutEverywhere invalidates every session of the user, including the one
+// that asked, and then signs the current session back in.
+//
+// The invalidation is the existing credential version: CurrentUser compares the
+// value stored at login with the row, so bumping it logs out every other device
+// without a session table of its own. Rotating the token here also means an
+// attacker who already copied this cookie cannot keep using it.
+func SignOutEverywhere(ctx context.Context, user *models.User) error {
+	if _, err := db.Instance.Table("user").Where("id = ?", user.ID).Incr("auth_version").Update(map[string]any{}); err != nil {
+		return err
+	}
+	var refreshed models.User
+	if _, err := db.Instance.ID(user.ID).Get(&refreshed); err != nil {
+		return err
+	}
+	return Login(ctx, &refreshed)
+}
+
 // CurrentUser rejects revoked sessions, including legacy sessions that did not
 // record a credential version. A nil user means the request is unauthenticated.
 func CurrentUser(ctx context.Context) (*models.User, error) {

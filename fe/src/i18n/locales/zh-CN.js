@@ -300,5 +300,8 @@ export default {
   "message_held": "邮件暂时保留",
   "undo_send": "撤销",
   "undo_send_failed": "无法撤回，邮件可能已经发出",
-  "send_cancelled": "已取消发送"
+  "send_cancelled": "已取消发送",
+  "sign_out_everywhere": "登出所有设备",
+  "sign_out_everywhere_desc": "把其他浏览器与设备都登出这个信箱，当前这一个保持登录。",
+  "sign_out_everywhere_done": "其他会话都已登出"
 }

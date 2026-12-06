@@ -300,5 +300,8 @@ export default {
   "message_held": "Message retenu un instant",
   "undo_send": "Annuler",
   "undo_send_failed": "Le message n'a pas pu être retiré ; il est peut-être déjà parti",
-  "send_cancelled": "Envoi annulé"
+  "send_cancelled": "Envoi annulé",
+  "sign_out_everywhere": "Déconnecter partout",
+  "sign_out_everywhere_desc": "Déconnecte tous les autres navigateurs et appareils de cette boîte ; celui-ci reste connecté.",
+  "sign_out_everywhere_done": "Toutes les autres sessions ont été déconnectées"
 }

@@ -537,6 +537,9 @@ settings icon. The page is split into personal settings and administration.
   The account display is on this page so it is visible on both desktop and
   mobile. Password changes revoke all existing sessions, including the current
   one; sign in again afterwards.
+- **Sign out everywhere** — the security page can end every other session of
+  the mailbox by bumping the credential version; the button rotates this
+  session's token too, so a copied cookie stops working as well.
 - **Display name and signature** — the owner edits their own display name (up to
   64 characters, so a full name fits) and a plain-text signature. The signature
   is stored as text and turned into simple HTML only when it is inserted into a

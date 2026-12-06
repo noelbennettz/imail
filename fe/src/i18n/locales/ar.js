@@ -300,5 +300,8 @@ export default {
   "message_held": "الرسالة محتجزة لحظة",
   "undo_send": "تراجع",
   "undo_send_failed": "تعذّر سحب الرسالة، فربما تكون في الطريق بالفعل",
-  "send_cancelled": "أُلغي الإرسال"
+  "send_cancelled": "أُلغي الإرسال",
+  "sign_out_everywhere": "تسجيل الخروج من كل الأجهزة",
+  "sign_out_everywhere_desc": "يُسجّل الخروج من هذا الصندوق في كل المتصفحات والأجهزة الأخرى، ويبقى هذا الجهاز مسجّلًا.",
+  "sign_out_everywhere_done": "تم تسجيل الخروج من كل الجلسات الأخرى"
 }

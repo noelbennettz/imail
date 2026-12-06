@@ -8,6 +8,7 @@ import (
 	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/dto/response"
 	"github.com/noelbennettz/imail/i18n"
+	"github.com/noelbennettz/imail/models"
 	"github.com/noelbennettz/imail/session"
 	"github.com/noelbennettz/imail/utils/context"
 	"github.com/noelbennettz/imail/utils/password"
@@ -50,5 +51,24 @@ func ModifyPassword(ctx *context.Context, w http.ResponseWriter, req *http.Reque
 
 	}
 
+	response.NewSuccessResponse(i18n.GetText(ctx.Lang, "succ")).FPrint(w)
+}
+
+// SignOutEverywhere logs every other device out by bumping the credential
+// version, then signs this session back in with the new version. It is the
+// answer to "I left a laptop signed in", and it also invalidates a copied
+// cookie because the token is rotated.
+func SignOutEverywhere(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
+	var user models.User
+	found, err := db.Instance.ID(ctx.UserID).Get(&user)
+	if err != nil || !found {
+		response.NewErrorResponse(response.ServerError, i18n.GetText(ctx.Lang, "unknowError"), "").FPrint(w)
+		return
+	}
+	if err := session.SignOutEverywhere(req.Context(), &user); err != nil {
+		log.WithContext(ctx).Errorf("Sign out everywhere: %v", err)
+		response.NewErrorResponse(response.ServerError, i18n.GetText(ctx.Lang, "unknowError"), "").FPrint(w)
+		return
+	}
 	response.NewSuccessResponse(i18n.GetText(ctx.Lang, "succ")).FPrint(w)
 }

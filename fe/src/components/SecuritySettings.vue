@@ -62,6 +62,10 @@
       <el-button type="danger" plain @click="logout" class="logout-btn">
         {{ lang.logout }}
       </el-button>
+      <el-button type="warning" plain @click="signOutEverywhere" class="logout-btn">
+        {{ lang.sign_out_everywhere }}
+      </el-button>
+      <p class="settings-desc sign-out-hint">{{ lang.sign_out_everywhere_desc }}</p>
     </div>
   </div>
 </template>
@@ -125,6 +129,18 @@ const logout = function () {
   })
 }
 
+// Every other device is signed out; this one stays signed in, so the page does
+// not reload.
+const signOutEverywhere = function () {
+  http.post("/api/settings/sign_out_everywhere", {}).then(res => {
+    ElNotification({
+      title: res.errorNo === 0 ? lang.succ : lang.fail,
+      message: res.errorNo === 0 ? lang.sign_out_everywhere_done : (res.errorMsg || lang.fail),
+      type: res.errorNo === 0 ? 'success' : 'error',
+    })
+  })
+}
+
 const submit = function () {
   if (ruleForm.new_pwd === "") return;
   if (ruleForm.new_pwd !== ruleForm.new_pwd2) {
@@ -151,6 +167,10 @@ const submit = function () {
 <style scoped>
 .settings-card {
   padding: 0;
+}
+
+.sign-out-hint {
+  margin-top: 8px;
 }
 
 .settings-header {

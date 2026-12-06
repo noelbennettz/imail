@@ -300,5 +300,8 @@ export default {
   "message_held": "郵件暫時保留",
   "undo_send": "復原",
   "undo_send_failed": "無法撤回，郵件可能已經送出",
-  "send_cancelled": "已取消寄送"
+  "send_cancelled": "已取消寄送",
+  "sign_out_everywhere": "登出所有裝置",
+  "sign_out_everywhere_desc": "把其他瀏覽器與裝置都登出這個信箱，目前這一個維持登入。",
+  "sign_out_everywhere_done": "其他工作階段都已登出"
 }
