@@ -303,5 +303,12 @@ export default {
   "send_cancelled": "Отправка отменена",
   "sign_out_everywhere": "Выйти на всех устройствах",
   "sign_out_everywhere_desc": "Завершает сеанс этого ящика во всех других браузерах и на устройствах; текущий остаётся.",
-  "sign_out_everywhere_done": "Все остальные сеансы завершены"
+  "sign_out_everywhere_done": "Все остальные сеансы завершены",
+  "export_folder": "Экспортировать папку в mbox",
+  "import_messages": "Импорт сообщений",
+  "import_messages_desc": "Загрузите файлы .eml, например экспортированные с другого сервера; каждый файл — одно письмо.",
+  "choose_files": "Выбрать файлы",
+  "folder": "Папка",
+  "import_done": "Импортировано писем: {count}",
+  "import_failed": "Не удалось импортировать: {names}"
 }

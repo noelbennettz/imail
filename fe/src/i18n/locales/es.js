@@ -303,5 +303,12 @@ export default {
   "send_cancelled": "Envío cancelado",
   "sign_out_everywhere": "Cerrar sesión en todas partes",
   "sign_out_everywhere_desc": "Cierra la sesión de este buzón en todos los demás navegadores y dispositivos; este sigue abierto.",
-  "sign_out_everywhere_done": "Se cerraron todas las demás sesiones"
+  "sign_out_everywhere_done": "Se cerraron todas las demás sesiones",
+  "export_folder": "Exportar esta carpeta como mbox",
+  "import_messages": "Importar mensajes",
+  "import_messages_desc": "Sube archivos .eml, por ejemplo exportados de otro servidor; cada archivo es un mensaje.",
+  "choose_files": "Elegir archivos",
+  "folder": "Carpeta",
+  "import_done": "Se importaron {count} mensaje(s)",
+  "import_failed": "No se pudo importar: {names}"
 }

@@ -46,6 +46,15 @@ func (s *Session) Data(r io.Reader) error {
 	log.WithContext(ctx).Debugf("%s", string(emailData))
 
 	email := parsemail.NewEmailFromReader(s.To, bytes.NewReader(emailData), len(emailData))
+	if email == nil {
+		// Not a message at all: a permanent failure, so a broken sender does not
+		// keep retrying the same bytes.
+		return &smtplib.SMTPError{
+			Code:         554,
+			EnhancedCode: smtplib.EnhancedCode{5, 6, 0},
+			Message:      "message could not be parsed",
+		}
+	}
 
 	if s.From != "" {
 		from := parsemail.BuilderUser(s.From)

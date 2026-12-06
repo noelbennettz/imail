@@ -46,9 +46,14 @@ http.interceptors.request.use((config) => {
         config.headers = config.headers || {}
         config.headers[SETUP_TOKEN_HEADER] = getSetupToken()
     }
-    // For POST requests, convert the data payload to a JSON string
+    // For POST requests, convert the data payload to a JSON string. A FormData
+    // body must be left alone so the browser can set the multipart boundary.
     if (config.method === 'POST') {
-        config.data = JSON.stringify(config.data);
+        if (config.data instanceof FormData) {
+            delete config.headers['Content-Type'];
+        } else {
+            config.data = JSON.stringify(config.data);
+        }
     }
     return config;
 }, (error) =>

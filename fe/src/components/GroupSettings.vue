@@ -31,6 +31,10 @@
             </div>
             
             <div class="node-actions" v-if="isCustomGroup(data.id)">
+              <el-button @click.stop="exportFolder(data)" size="small" type="info" text bg class="action-btn"
+                         :aria-label="lang.export_folder" :title="lang.export_folder">
+                <el-icon><Download /></el-icon>
+              </el-button>
               <el-button @click.stop="add(data)" size="small" type="primary" text bg class="action-btn">
                 <el-icon><Plus /></el-icon>
               </el-button>
@@ -48,18 +52,87 @@
         <el-icon><Plus /></el-icon> {{ lang.add_group }}
       </el-button>
     </div>
+
+    <el-divider class="settings-divider"/>
+
+    <div class="settings-header">
+      <h3>{{ lang.import_messages }}</h3>
+      <p class="settings-desc">{{ lang.import_messages_desc }}</p>
+    </div>
+    <div class="settings-body import-row">
+      <el-select v-model="importGroup" :placeholder="lang.folder" class="import-folder">
+        <el-option v-for="folder in folderOptions" :key="folder.id" :label="folder.label" :value="folder.id"/>
+      </el-select>
+      <input ref="fileInput" type="file" accept=".eml,message/rfc822" multiple class="import-file"
+             @change="importFiles"/>
+      <el-button type="primary" plain :loading="importing" @click="pickFiles">{{ lang.choose_files }}</el-button>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { reactive } from "vue";
+import { reactive, ref, computed } from "vue";
 import lang from "../i18n/i18n";
 import { http } from "@/utils/axios";
 import { ElMessage } from "element-plus";
-import { Folder, Delete, Plus } from "@element-plus/icons-vue";
+import { Folder, Delete, Plus, Download } from "@element-plus/icons-vue";
 
 const data = reactive([]);
 const defaultGroupIds = new Set([2000000000, 2000000001, 2000000002, 2000000003, 2000000004]);
+
+// Export streams what the folder holds as mbox; the browser downloads it
+// directly because the response is the archive, not JSON.
+const exportFolder = (group) => {
+  window.location.href = "/api/email/export?group_id=" + encodeURIComponent(group.id);
+};
+
+const flatFolders = (items, out) => {
+  for (const item of items) {
+    if (typeof item.id === "number" && item.id >= 0) {
+      out.push({ id: item.id, label: item.label });
+    }
+    if (Array.isArray(item.children)) flatFolders(item.children, out);
+  }
+  return out;
+};
+const folderOptions = computed(() => flatFolders(data, []));
+const importGroup = ref(0);
+const importing = ref(false);
+const fileInput = ref(null);
+
+const pickFiles = () => fileInput.value && fileInput.value.click();
+
+// One request per file: an .eml is a whole message, so a partial failure only
+// costs that file and the report says which ones failed.
+const importFiles = async (event) => {
+  const files = Array.from(event.target.files || []);
+  if (files.length === 0) return;
+  importing.value = true;
+  let imported = 0;
+  const failed = [];
+  for (const file of files) {
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const res = await http.post("/api/email/import?group_id=" + encodeURIComponent(importGroup.value || 0), body);
+      if (res.errorNo === 0) {
+        imported += 1;
+      } else {
+        failed.push(file.name);
+      }
+    } catch {
+      failed.push(file.name);
+    }
+  }
+  importing.value = false;
+  event.target.value = "";
+  if (imported > 0) {
+    ElMessage.success(lang.import_done.replace("{count}", String(imported)));
+  }
+  if (failed.length > 0) {
+    ElMessage.error(lang.import_failed.replace("{names}", failed.join(", ")));
+  }
+};
 
 const isCustomGroup = (id) => typeof id === 'number' && id > 0 && !defaultGroupIds.has(id);
 
@@ -216,6 +289,21 @@ const onInputBlur = function (item) {
 .form-actions {
   display: flex;
   justify-content: flex-start;
+}
+
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.import-folder {
+  max-width: 240px;
+}
+
+.import-file {
+  display: none;
 }
 
 .add-root-btn {

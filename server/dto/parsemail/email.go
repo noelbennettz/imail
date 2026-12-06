@@ -272,7 +272,13 @@ func NewEmailFromReader(to []string, r io.Reader, size int) *Email {
 	ret := &Email{}
 	m, err := message.Read(r)
 	if err != nil {
+		// A malformed message must not take the process down: every caller gets
+		// nil and decides what to do (SMTP rejects it, IMAP skips the row).
 		log.Errorf("email parse error! Error %+v", err)
+		return nil
+	}
+	if m == nil {
+		return nil
 	}
 
 	ret.Size = size

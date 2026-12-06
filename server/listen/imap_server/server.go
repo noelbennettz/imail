@@ -115,6 +115,9 @@ func (s *serverSession) Append(mailbox string, r imap.LiteralReader, options *im
 		return nil, &imap.Error{Type: imap.StatusResponseTypeNo, Text: "Unable to read message"}
 	}
 	email := parsemail.NewEmailFromReader(nil, bytes.NewReader(raw), len(raw))
+	if email == nil {
+		return nil, &imap.Error{Type: imap.StatusResponseTypeNo, Text: "Unable to parse message"}
+	}
 	var owner models.User
 	if _, err := db.Instance.ID(s.ctx.UserID).Get(&owner); err == nil {
 		if err := quota.Check([]*models.User{&owner}, len(raw)); err != nil {

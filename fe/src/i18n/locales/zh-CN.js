@@ -303,5 +303,12 @@ export default {
   "send_cancelled": "已取消发送",
   "sign_out_everywhere": "登出所有设备",
   "sign_out_everywhere_desc": "把其他浏览器与设备都登出这个信箱，当前这一个保持登录。",
-  "sign_out_everywhere_done": "其他会话都已登出"
+  "sign_out_everywhere_done": "其他会话都已登出",
+  "export_folder": "把这个文件夹导出为 mbox",
+  "import_messages": "导入邮件",
+  "import_messages_desc": "上传 .eml 文件，例如从其他邮件服务器导出的文件；一个文件就是一封邮件。",
+  "choose_files": "选择文件",
+  "folder": "文件夹",
+  "import_done": "已导入 {count} 封邮件",
+  "import_failed": "无法导入：{names}"
 }

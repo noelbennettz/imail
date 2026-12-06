@@ -303,5 +303,12 @@ export default {
   "send_cancelled": "Envoi annulé",
   "sign_out_everywhere": "Déconnecter partout",
   "sign_out_everywhere_desc": "Déconnecte tous les autres navigateurs et appareils de cette boîte ; celui-ci reste connecté.",
-  "sign_out_everywhere_done": "Toutes les autres sessions ont été déconnectées"
+  "sign_out_everywhere_done": "Toutes les autres sessions ont été déconnectées",
+  "export_folder": "Exporter ce dossier en mbox",
+  "import_messages": "Importer des messages",
+  "import_messages_desc": "Envoyez des fichiers .eml, par exemple exportés d'un autre serveur ; chaque fichier devient un message.",
+  "choose_files": "Choisir des fichiers",
+  "folder": "Dossier",
+  "import_done": "{count} message(s) importé(s)",
+  "import_failed": "Import impossible : {names}"
 }

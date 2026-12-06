@@ -303,5 +303,12 @@ export default {
   "send_cancelled": "أُلغي الإرسال",
   "sign_out_everywhere": "تسجيل الخروج من كل الأجهزة",
   "sign_out_everywhere_desc": "يُسجّل الخروج من هذا الصندوق في كل المتصفحات والأجهزة الأخرى، ويبقى هذا الجهاز مسجّلًا.",
-  "sign_out_everywhere_done": "تم تسجيل الخروج من كل الجلسات الأخرى"
+  "sign_out_everywhere_done": "تم تسجيل الخروج من كل الجلسات الأخرى",
+  "export_folder": "تصدير هذا المجلد بصيغة mbox",
+  "import_messages": "استيراد الرسائل",
+  "import_messages_desc": "ارفع ملفات ‎.eml، مثل تلك المصدّرة من خادم بريد آخر؛ كل ملف رسالة واحدة.",
+  "choose_files": "اختيار ملفات",
+  "folder": "المجلد",
+  "import_done": "تم استيراد {count} رسالة",
+  "import_failed": "تعذّر الاستيراد: {names}"
 }

@@ -22,6 +22,7 @@ export default [
         CustomEvent: 'readonly',
         ResizeObserver: 'readonly',
         FileReader: 'readonly',
+        FormData: 'readonly',
         MouseEvent: 'readonly',
         URL: 'readonly',
         location: 'readonly',

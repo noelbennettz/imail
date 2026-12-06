@@ -200,6 +200,23 @@ test('the recipient field suggests addresses from the mail history', async (t) =
   assert.ok(asks.includes('/api/email/suggest'), `requests were ${asks}`)
 })
 
+test('the folder settings offer an export and an import', async (t) => {
+  const page = await openApp()
+  t.after(() => page.close())
+  await page.goto(`${baseURL}/#/settings`, {waitUntil: 'domcontentloaded'})
+  // The folders panel is not the default tab.
+  await page.waitForFunction(() => [...document.querySelectorAll('.el-menu-item, .menu-item, button')]
+    .some(el => /Folders/i.test(el.textContent || '')))
+  await page.evaluate(() => {
+    const target = [...document.querySelectorAll('.el-menu-item, .menu-item, button')]
+      .find(el => /Folders/i.test(el.textContent || ''))
+    target.click()
+  })
+  await page.waitForFunction(() => document.body.innerText.includes('Import messages'), {timeout: 8000})
+  const text = await page.evaluate(() => document.body.innerText)
+  assert.match(text, /Choose files/)
+})
+
 test('mobile swaps compose for a bottom bulk bar when a row is selected', async (t) => {
   const page = await openApp({mobile: true})
   t.after(() => page.close())

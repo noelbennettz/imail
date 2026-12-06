@@ -130,6 +130,15 @@ func TestEmailThreadHeaders(t *testing.T) {
 	}
 }
 
+func TestEmailParseFailureReturnsNil(t *testing.T) {
+	// A malformed message used to panic inside the parser, which took the
+	// process down from the SMTP and IMAP listeners as well.
+	raw := []byte("this is not a mail message")
+	if email := NewEmailFromReader([]string{}, bytes.NewReader(raw), len(raw)); email != nil {
+		t.Fatalf("garbage parsed into %+v", email)
+	}
+}
+
 func TestHtmlTxtAttachment(t *testing.T) {
 	emailBytes := `From: "=?utf-8?B?amlubnJyeQ==?=" <ok@xjiangwei.cn>
 To: "=?utf-8?B?YWRtaW4=?=" <admin@example.test>

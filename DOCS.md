@@ -488,6 +488,14 @@ The mailbox supports:
 - Starring: the star column in the list and the star button in the message view
   set a per-mailbox flag. The **Starred** entry in the sidebar is a view, not a
   folder — it shows starred mail from every folder and never moves a message.
+- Export and import: the folder settings have an export button per custom folder,
+  which downloads the folder as mbox (the format Thunderbird, `mutt` and `mb2md`
+  read), and an import control that stores `.eml` files in a chosen folder. The
+  export streams and quotes lines that start with `From ` (mboxrd), so a body
+  line is not mistaken for the start of the next message. Import goes through the
+  same parser as inbound SMTP and keeps the original bytes and thread chain.
+  mbox import is not offered: splitting an archive needs to guess, and guessing
+  wrong scatters one mailbox across another.
 - Trash: the first delete moves a message to Trash. Deleting inside Trash, or
   **Empty trash** in the Trash folder, removes it permanently. With
   `trashRetentionDays` set, messages that stayed in Trash that long are removed

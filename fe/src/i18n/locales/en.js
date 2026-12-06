@@ -303,5 +303,12 @@ export default {
   "send_cancelled": "Send cancelled",
   "sign_out_everywhere": "Sign out everywhere",
   "sign_out_everywhere_desc": "Signs every other browser and device out of this mailbox. This one stays signed in.",
-  "sign_out_everywhere_done": "All other sessions were signed out"
+  "sign_out_everywhere_done": "All other sessions were signed out",
+  "export_folder": "Export this folder as mbox",
+  "import_messages": "Import messages",
+  "import_messages_desc": "Upload .eml files, for example ones exported from another mail server; each file becomes one message.",
+  "choose_files": "Choose files",
+  "folder": "Folder",
+  "import_done": "Imported {count} message(s)",
+  "import_failed": "Could not import: {names}"
 }
