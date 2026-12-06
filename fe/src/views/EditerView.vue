@@ -134,6 +134,9 @@ const showCcBcc = ref(false);
 const sending = ref(false);
 const sent = ref(false);
 const draftStored = ref(false);
+// Server-side draft id. Zero means the composer has never been saved, so the
+// first autosave creates the row and every later one updates it.
+const draftId = ref(0);
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_TOTAL_SIZE = 20 * 1024 * 1024;
 const DRAFT_PREFIX = 'imail-draft:';
@@ -202,8 +205,9 @@ const saveDraft = () => {
     return
   }
   try {
-    // Attachments are intentionally left out: their base64 payload would blow
-    // through the storage quota and the send request re-reads them anyway.
+    // The local copy is the offline fallback only: the server copy is what
+    // survives a different device. Attachments stay out of localStorage (their
+    // base64 would blow the quota) but they are uploaded with the server save.
     localStorage.setItem(draftKey.value, JSON.stringify({
       subject: ruleForm.subject,
       receivers: ruleForm.receivers,
@@ -219,6 +223,64 @@ const saveDraft = () => {
   } catch {
     draftStored.value = false
   }
+  saveDraftToServer()
+}
+
+const draftPayload = () => ({
+  id: draftId.value,
+  from: {name: ruleForm.nickName, email: ruleForm.sender + '@' + ruleForm.pickDomain},
+  to: ruleForm.receivers.map(address => ({name: '', email: address})),
+  cc: ruleForm.cc.map(address => ({name: '', email: address})),
+  bcc: ruleForm.bcc.map(address => ({name: '', email: address})),
+  subject: ruleForm.subject,
+  text: editorRef.value ? editorRef.value.getText() : '',
+  html: valueHtml.value,
+  attrs: fileList.map(item => ({name: item.name, data: item.data})),
+})
+
+let draftSaving = false
+const saveDraftToServer = () => {
+  if (draftSaving) return
+  draftSaving = true
+  http.post('/api/email/draft', draftPayload(), {silent: true}).then(res => {
+    if (res.errorNo === 0 && res.data) {
+      draftId.value = res.data.id || draftId.value
+    }
+  }).catch(() => {
+    // A failed autosave is not worth an interrupt: the local copy still exists
+    // and the next pause in typing retries.
+  }).finally(() => {
+    draftSaving = false
+  })
+}
+
+// reopenDraft loads the server copy of a draft, including attachments, so the
+// editor continues exactly where the other device stopped.
+const reopenDraft = (id) => {
+  if (!id) return
+  http.get('/api/email/draft/' + id).then(res => {
+    if (res.errorNo !== 0 || !res.data) return
+    const draft = res.data
+    draftId.value = draft.id
+    ruleForm.subject = draft.subject || ''
+    ruleForm.receivers = (draft.to || []).map(item => item.email)
+    ruleForm.cc = (draft.cc || []).map(item => item.email)
+    ruleForm.bcc = (draft.bcc || []).map(item => item.email)
+    if (draft.from && draft.from.email) {
+      const parts = draft.from.email.split('@')
+      if (parts[0]) ruleForm.sender = parts[0]
+      if (parts[1] && ruleForm.domains.includes(parts[1])) ruleForm.pickDomain = parts[1]
+      if (draft.from.name) ruleForm.nickName = draft.from.name
+    }
+    if (draft.html) valueHtml.value = draft.html
+    fileList.splice(0, fileList.length, ...(draft.attrs || []).map(item => ({
+      name: item.name,
+      data: item.data,
+      size: Math.round((item.data.length * 3) / 4),
+    })))
+    showCcBcc.value = ruleForm.cc.length > 0 || ruleForm.bcc.length > 0
+    draftStored.value = true
+  }).catch(() => {})
 }
 
 const restoreDraft = () => {
@@ -245,11 +307,20 @@ const restoreDraft = () => {
 }
 
 const discardDraft = () => {
+  // Discarding removes the server copy too, otherwise the draft reappears the
+  // next time the folder is opened.
+  if (draftId.value) {
+    http.post('/api/email/del', {ids: [draftId.value], forcedDel: true}, {silent: true})
+        .then(() => groupStore.refreshItems())
+        .catch(() => {})
+    draftId.value = 0
+  }
   clearDraft()
   ruleForm.subject = ''
   ruleForm.receivers = []
   ruleForm.cc = []
   ruleForm.bcc = []
+  fileList.splice(0, fileList.length)
   valueHtml.value = '<p><br></p>'
 }
 
@@ -281,7 +352,12 @@ const finishInit = () => {
   ruleForm.pickDomain = globalStatus.userInfos.domains[0]
   ruleForm.nickName = globalStatus.userInfos.name
   applyPrefill()
-  restoreDraft()
+  if (route.query.draft) {
+    // A draft opened from the list is the server copy, not the local buffer.
+    reopenDraft(Number(route.query.draft))
+  } else {
+    restoreDraft()
+  }
   hydrated = true
 }
 
@@ -424,9 +500,15 @@ const send = function (formEl) {
         sent.value = true
         clearTimeout(draftTimer)
         clearDraft()
+        // The message now exists as a sent row; the draft that held it is dead.
+        if (draftId.value) {
+          http.post('/api/email/del', {ids: [draftId.value], forcedDel: true}, {silent: true}).catch(() => {})
+          draftId.value = 0
+        }
         ElMessage.success(lang.succ_send)
         groupStore.name = lang.outbox
         groupStore.tag = '{"type":1,"status":-1}'
+        groupStore.refreshItems()
         router.replace({name: 'list'})
       } else {
         ElMessage.error(res.data || res.errorMsg || lang.send_failed)

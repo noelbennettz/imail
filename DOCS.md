@@ -56,6 +56,10 @@ shortest install path; this file is the reference for everything else.
   Starred view spans every folder), print, and download a message as `.eml`.
   Images and PDFs can be previewed in the browser; everything else stays a
   download.
+- **Server-side drafts**: the composer autosaves into the Drafts folder —
+  recipients, subject, body and attachments — so a draft continues on another
+  device. Clicking a draft in the list reopens it in the composer rather than
+  the message view. A browser-local copy stays as an offline fallback.
 - **Search** covers subject, text body, HTML body and the sender, and spans every
   folder by default; a checkbox in the list header narrows it to the folder you
   are standing in. Matching is case-insensitive on all three database backends.
@@ -415,6 +419,10 @@ another recipient is being retried, even when both are at the same domain.
 The mailbox supports:
 
 - Inbox, sent, drafts, junk, trash and custom folders.
+- The composer keeps a draft on the server: a pause in typing stores the
+  recipients, subject, body and attachments in the Drafts folder, and opening a
+  draft from the list continues it. A draft is a normal mail row, so IMAP
+  clients see it in Drafts and `View source` shows the stored body.
 - Search across subject, message text, HTML body and sender. The list header has
   an **All folders** checkbox: on (the default) the search spans the whole
   mailbox, off it stays inside the current folder. Sender searches match the

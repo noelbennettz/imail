@@ -45,6 +45,8 @@ func router(mux *http.ServeMux) {
 	mux.HandleFunc("/api/email/read", contextIterceptor(email.MarkRead))
 	mux.HandleFunc("/api/email/star", contextIterceptor(email.SetStarred))
 	mux.HandleFunc("/api/email/eml/", contextIterceptor(email.DownloadEml))
+	mux.HandleFunc("/api/email/draft", contextIterceptor(email.SaveDraft))
+	mux.HandleFunc("/api/email/draft/", contextIterceptor(email.GetDraft))
 	mux.HandleFunc("/api/email/detail", contextIterceptor(email.EmailDetail))
 	mux.HandleFunc("/api/email/thread", contextIterceptor(email.EmailThread))
 	mux.HandleFunc("/api/email/source", contextIterceptor(email.EmailSource))

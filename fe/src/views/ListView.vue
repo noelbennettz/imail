@@ -345,6 +345,18 @@ watch(() => groupStore.revision, () => {
 })
 
 const rowClick = function (row) {
+  let tag = {}
+  try {
+    tag = JSON.parse(defaultTag())
+  } catch {
+    tag = {}
+  }
+  if (tag.status === 4) {
+    // A draft is not a message to read; it reopens in the composer with its
+    // recipients and attachments intact.
+    router.push({path: '/editer', query: {draft: String(row.id)}})
+    return
+  }
   const query = conversationMode.value ? {thread: '1'} : {}
   router.push({path: "/detail/" + row.id, query})
 }
