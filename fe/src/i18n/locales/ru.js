@@ -277,5 +277,16 @@ export default {
   "preview": "Предпросмотр",
   "storage": "Хранилище",
   "storage_unlimited": "Без ограничений",
-  "search_all_folders": "Все папки"
+  "search_all_folders": "Все папки",
+  "report_spam": "Пожаловаться на спам",
+  "not_spam": "Это не спам",
+  "reported_spam": "Перемещено в Спам, отправитель заблокирован",
+  "reported_not_spam": "Перемещено во Входящие, отправитель разрешён",
+  "spam_banner_title": "Это сообщение находится в Спаме",
+  "spam_reason_blocked_sender": "Вы заблокировали этого отправителя.",
+  "spam_reason_spoofed_local_domain": "Оно выдаёт себя за ваш домен, но проверка отправителя не прошла.",
+  "spam_reason_dmarc_reject_both_failed": "Домен отправителя просит отклонять такие письма, и обе проверки, SPF и DKIM, не прошли.",
+  "spam_reason_dmarc_quarantine_both_failed": "Домен отправителя просит относиться к таким письмам с подозрением, и обе проверки, SPF и DKIM, не прошли.",
+  "spam_reason_spf_failed_no_dkim": "Отправителя не удалось проверить: SPF не прошёл, а действительной подписи нет.",
+  "spam_reason_dmarc_policy_without_failure": "Одна проверка отправителя не прошла, но другая прошла, поэтому письмо доставлено."
 }

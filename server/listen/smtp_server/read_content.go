@@ -94,10 +94,6 @@ func (s *Session) Data(r io.Reader) error {
 			dkimStatus = false
 		}
 		email.Authentication = parsemail.NewEmailAuthentication(SPFStatus, dkimStatus)
-		// Spoofed local-domain mail is classified as junk, not deleted.
-		if spoofed {
-			email.Status = int(consts.EmailStatusJunk)
-		}
 
 		users, dbEmail, saveErr := saveEmail(ctx, len(emailData), emailData, email, 0, 0, s.To, SPFStatus, dkimStatus, nil)
 		if saveErr != nil {
@@ -110,6 +106,9 @@ func (s *Session) Data(r io.Reader) error {
 		}
 
 		if email.MessageId > 0 {
+			// Classify before the rules run: a rule that files the message
+			// somewhere else is the owner's explicit choice and must win.
+			classifyInbound(ctx, users, email, dbEmail, SPFStatus, dkimStatus, spoofed)
 			log.WithContext(ctx).Debugf("Start executing mail rules!")
 			for _, user := range users {
 				// Execute the mail rules

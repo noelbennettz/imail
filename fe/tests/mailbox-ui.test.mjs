@@ -142,6 +142,35 @@ test('a message renders and remote images wait for permission', async (t) => {
   await page.waitForFunction(() => !document.querySelector('.image-gate'))
 })
 
+test('a junk message explains why and offers to release it', async (t) => {
+  const detail = {
+    errorNo: 0,
+    data: {
+      id: 7, subject: 'You won a prize', from_name: 'Prize', from_address: 'prize@spam.example',
+      to: JSON.stringify([{Name: 'Neo', EmailAddress: 'neo@example.com'}]), cc: '[]',
+      text: 'claim now', html: '', attachments: [], send_date: '2025-01-02T03:04:05Z',
+      status: 0, ue_status: 5, type: 0,
+      spam_score: 2, spam_reason: 'dmarc_reject_both_failed',
+    },
+  }
+  const calls = []
+  const page = await openApp({detailReply: detail, onApi: (path, body) => {
+    if (path === '/api/email/spam') calls.push(body)
+  }})
+  t.after(() => page.close())
+  await page.goto(`${baseURL}/#/detail/7`, {waitUntil: 'domcontentloaded'})
+  await page.waitForSelector('.spam-banner')
+  // The reason code is translated, not shown raw.
+  const banner = await page.$eval('.spam-banner', el => el.innerText)
+  assert.match(banner, /This message is in Junk/)
+  assert.match(banner, /asks receivers to reject/)
+  assert.doesNotMatch(banner, /dmarc_reject_both_failed/)
+
+  await page.evaluate(() => document.querySelector('.spam-banner button').click())
+  await page.waitForFunction(() => true)
+  assert.equal(JSON.parse(calls[calls.length - 1]).action, 'not_spam')
+})
+
 test('mobile swaps compose for a bottom bulk bar when a row is selected', async (t) => {
   const page = await openApp({mobile: true})
   t.after(() => page.close())

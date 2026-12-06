@@ -277,5 +277,16 @@ export default {
   "preview": "Preview",
   "storage": "Storage",
   "storage_unlimited": "No limit",
-  "search_all_folders": "All folders"
+  "search_all_folders": "All folders",
+  "report_spam": "Report spam",
+  "not_spam": "Not spam",
+  "reported_spam": "Moved to Junk and the sender is blocked",
+  "reported_not_spam": "Moved to the Inbox and the sender is allowed",
+  "spam_banner_title": "This message is in Junk",
+  "spam_reason_blocked_sender": "You blocked this sender.",
+  "spam_reason_spoofed_local_domain": "It claims to come from your domain but failed the sender check.",
+  "spam_reason_dmarc_reject_both_failed": "The sender's domain asks receivers to reject mail like this, and both the SPF and DKIM checks failed.",
+  "spam_reason_dmarc_quarantine_both_failed": "The sender's domain asks receivers to be suspicious of mail like this, and both the SPF and DKIM checks failed.",
+  "spam_reason_spf_failed_no_dkim": "The sender could not be verified: SPF failed and there is no valid signature.",
+  "spam_reason_dmarc_policy_without_failure": "One sender check failed, but the other passed, so it was delivered."
 }

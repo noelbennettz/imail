@@ -277,5 +277,16 @@ export default {
   "preview": "預覽",
   "storage": "儲存空間",
   "storage_unlimited": "無限制",
-  "search_all_folders": "所有資料夾"
+  "search_all_folders": "所有資料夾",
+  "report_spam": "回報垃圾信",
+  "not_spam": "這不是垃圾信",
+  "reported_spam": "已移到垃圾郵件匣，並封鎖此寄件者",
+  "reported_not_spam": "已移回收件匣，並允許此寄件者",
+  "spam_banner_title": "這封信位於垃圾郵件匣",
+  "spam_reason_blocked_sender": "你封鎖了這位寄件者。",
+  "spam_reason_spoofed_local_domain": "它自稱來自你的網域，但寄件者驗證失敗。",
+  "spam_reason_dmarc_reject_both_failed": "寄件者網域要求收件端拒收這類郵件，而 SPF 與 DKIM 檢查都失敗。",
+  "spam_reason_dmarc_quarantine_both_failed": "寄件者網域要求收件端對這類郵件保持懷疑，而 SPF 與 DKIM 檢查都失敗。",
+  "spam_reason_spf_failed_no_dkim": "無法驗證寄件者：SPF 失敗，且沒有有效的簽章。",
+  "spam_reason_dmarc_policy_without_failure": "寄件者檢查有一項失敗、另一項通過，因此照常投遞。"
 }

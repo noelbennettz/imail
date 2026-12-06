@@ -277,5 +277,16 @@ export default {
   "preview": "Vista previa",
   "storage": "Almacenamiento",
   "storage_unlimited": "Ilimitado",
-  "search_all_folders": "Todas las carpetas"
+  "search_all_folders": "Todas las carpetas",
+  "report_spam": "Marcar como spam",
+  "not_spam": "No es spam",
+  "reported_spam": "Movido a Spam y remitente bloqueado",
+  "reported_not_spam": "Movido a la bandeja de entrada y remitente permitido",
+  "spam_banner_title": "Este mensaje está en Spam",
+  "spam_reason_blocked_sender": "Bloqueaste a este remitente.",
+  "spam_reason_spoofed_local_domain": "Dice venir de tu dominio pero falló la verificación del remitente.",
+  "spam_reason_dmarc_reject_both_failed": "El dominio del remitente pide rechazar mensajes así, y las comprobaciones SPF y DKIM fallaron ambas.",
+  "spam_reason_dmarc_quarantine_both_failed": "El dominio del remitente pide desconfiar de mensajes así, y las comprobaciones SPF y DKIM fallaron ambas.",
+  "spam_reason_spf_failed_no_dkim": "No se pudo verificar al remitente: SPF falló y no hay una firma válida.",
+  "spam_reason_dmarc_policy_without_failure": "Falló una comprobación del remitente pero la otra pasó, así que se entregó."
 }

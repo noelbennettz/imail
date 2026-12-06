@@ -17,6 +17,12 @@
         <el-button plain @click="toggleStar" :aria-label="activeMessage.starred ? lang.unstar : lang.star" :aria-pressed="activeMessage.starred ? 'true' : 'false'">
           <el-icon :class="{starred: activeMessage.starred}"><component :is="activeMessage.starred ? StarFilled : Star"/></el-icon>
         </el-button>
+        <el-button v-if="inJunk" plain @click="reportSpam('not_spam')">
+          <el-icon><CircleCheck/></el-icon> {{ lang.not_spam }}
+        </el-button>
+        <el-button v-else plain @click="reportSpam('junk')">
+          <el-icon><WarningFilled/></el-icon> {{ lang.report_spam }}
+        </el-button>
         <el-button plain @click="handleDelete" :aria-label="lang.del_btn">
           <el-icon><Delete /></el-icon>
         </el-button>
@@ -57,6 +63,15 @@
       </div>
 
       <template v-else>
+      <div v-if="inJunk" class="spam-banner" role="status">
+        <el-icon class="spam-icon"><WarningFilled/></el-icon>
+        <div class="spam-text">
+          <strong>{{ lang.spam_banner_title }}</strong>
+          <span v-if="spamReasonText">{{ spamReasonText }}</span>
+        </div>
+        <el-button plain size="small" @click="reportSpam('not_spam')">{{ lang.not_spam }}</el-button>
+      </div>
+
       <div class="mail-subject-row">
         <h1 class="mail-subject">{{ isThread ? threadSubject : (detailData.subject || lang.no_subject) }}</h1>
         <span v-if="isThread && messages.length > 1" class="thread-count-pill">
@@ -169,7 +184,7 @@
 <script setup>
 import {computed, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
-import {ChatDotRound, ChatLineRound, Document, Back, Delete, Download, Promotion, MoreFilled, Star, StarFilled, View, WarningFilled} from '@element-plus/icons-vue';
+import {ChatDotRound, ChatLineRound, CircleCheck, Document, Back, Delete, Download, Promotion, MoreFilled, Star, StarFilled, View, WarningFilled} from '@element-plus/icons-vue';
 import {ElMessage} from 'element-plus';
 import lang from '../i18n/i18n';
 import {http} from "@/utils/axios";
@@ -486,6 +501,39 @@ const setStarred = (message, starred) => {
 
 const toggleStar = () => setStarred(activeMessage.value, !activeMessage.value.starred)
 
+// 5 is the junk status of the mailbox relation; Email.Status is the delivery
+// state and stays 0 for received mail.
+const inJunk = computed(() => Number(detailData.value.ue_status || 0) === 5)
+
+// The server stores a reason code, not a sentence, so the explanation follows
+// the interface language. An unknown code is shown as it is.
+const spamReasonText = computed(() => {
+  const code = detailData.value.spam_reason
+  if (!code) return ''
+  const key = 'spam_reason_' + code
+  return lang[key] || code
+})
+
+const reportSpam = (action) => {
+  const target = activeMessage.value
+  const id = target.id || parseInt(route.params.id)
+  if (!id) return
+  http.post('/api/email/spam', {id, action}).then(res => {
+    if (res.errorNo !== 0) {
+      ElMessage.error(res.errorMsg)
+      return
+    }
+    detailData.value.ue_status = Number(res.data)
+    target.ue_status = Number(res.data)
+    ElMessage.success(action === 'junk' ? lang.reported_spam : lang.reported_not_spam)
+    groupStore.refreshItems()
+    if (action === 'junk') {
+      // Junk is a folder, so the reader leaves this message behind.
+      router.push({path: '/list'})
+    }
+  }).catch(() => {})
+}
+
 const markUnread = (message) => {
   const target = message || activeMessage.value
   if (!target || !target.id) return
@@ -680,6 +728,31 @@ const handleDelete = async () => {
   margin: 0 0 22px 0;
   line-height: 1.3;
   letter-spacing: -0.02em;
+}
+
+.spam-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-high, #fdf3e7);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.spam-icon {
+  color: #b26a00;
+  font-size: 20px;
+}
+
+.spam-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  font-size: 13px;
+  color: var(--pm-text-primary);
 }
 
 .mail-subject-row {

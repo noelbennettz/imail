@@ -277,5 +277,16 @@ export default {
   "preview": "Aperçu",
   "storage": "Stockage",
   "storage_unlimited": "Illimité",
-  "search_all_folders": "Tous les dossiers"
+  "search_all_folders": "Tous les dossiers",
+  "report_spam": "Signaler comme indésirable",
+  "not_spam": "Pas indésirable",
+  "reported_spam": "Déplacé vers Indésirables et expéditeur bloqué",
+  "reported_not_spam": "Déplacé vers la boîte de réception et expéditeur autorisé",
+  "spam_banner_title": "Ce message est dans Indésirables",
+  "spam_reason_blocked_sender": "Vous avez bloqué cet expéditeur.",
+  "spam_reason_spoofed_local_domain": "Il prétend venir de votre domaine mais a échoué au contrôle de l'expéditeur.",
+  "spam_reason_dmarc_reject_both_failed": "Le domaine de l'expéditeur demande de rejeter ces messages, et les contrôles SPF et DKIM ont tous deux échoué.",
+  "spam_reason_dmarc_quarantine_both_failed": "Le domaine de l'expéditeur demande de se méfier de ces messages, et les contrôles SPF et DKIM ont tous deux échoué.",
+  "spam_reason_spf_failed_no_dkim": "L'expéditeur n'a pas pu être vérifié : SPF a échoué et il n'y a pas de signature valide.",
+  "spam_reason_dmarc_policy_without_failure": "Un contrôle de l'expéditeur a échoué mais l'autre a réussi, le message a donc été livré."
 }

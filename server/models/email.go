@@ -23,6 +23,10 @@ type Email struct {
 	RawMIME      string         `xorm:"raw_mime longtext comment('raw MIME source')" json:"-"`
 	SPFCheck     int8           `xorm:"spf_check tinyint(1) comment('whether spf validation passed')" json:"spf_check"`
 	DKIMCheck    int8           `xorm:"dkim_check tinyint(1) comment('whether dkim validation passed')" json:"dkim_check"`
+	// SpamScore counts the spam signals that fired on delivery; SpamReason
+	// explains the verdict in words, so a message in Junk can say why.
+	SpamScore  int    `xorm:"spam_score int notnull default(0) comment('number of spam signals on delivery')" json:"spam_score"`
+	SpamReason string `xorm:"spam_reason varchar(255) notnull default('') comment('why it was classified as spam')" json:"spam_reason"`
 	Status       int8           `xorm:"status tinyint(4) notnull default(0) comment('0 not sent, 1 sent, 2 send failed')" json:"status"` // 0 = not sent, 1 = sent, 2 = send failed
 	CronSendTime time.Time      `xorm:"cron_send_time comment('scheduled send time')" json:"cron_send_time"`
 	UpdateTime   time.Time      `xorm:"update_time updated comment('update time')" json:"update_time"`

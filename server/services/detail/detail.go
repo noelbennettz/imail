@@ -36,6 +36,7 @@ func GetEmailDetail(ctx *context.Context, id int, markRead bool) (*response.Emai
 
 	email.IsRead = ue.IsRead
 	email.Starred = ue.Starred
+	email.UeStatus = ue.Status
 
 	if markRead && ue.IsRead == 0 {
 		ue.IsRead = 1

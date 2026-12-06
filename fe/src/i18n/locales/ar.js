@@ -277,5 +277,16 @@ export default {
   "preview": "معاينة",
   "storage": "التخزين",
   "storage_unlimited": "غير محدود",
-  "search_all_folders": "كل المجلدات"
+  "search_all_folders": "كل المجلدات",
+  "report_spam": "الإبلاغ عن بريد مزعج",
+  "not_spam": "ليس بريدًا مزعجًا",
+  "reported_spam": "نُقل إلى البريد المزعج وحُظر المرسل",
+  "reported_not_spam": "نُقل إلى صندوق الوارد وسُمح للمرسل",
+  "spam_banner_title": "هذه الرسالة في مجلد البريد المزعج",
+  "spam_reason_blocked_sender": "لقد حظرت هذا المرسل.",
+  "spam_reason_spoofed_local_domain": "تدّعي أنها من نطاقك لكنها فشلت في التحقق من المرسل.",
+  "spam_reason_dmarc_reject_both_failed": "يطلب نطاق المرسل من المستقبلين رفض مثل هذه الرسائل، وقد فشل فحصا SPF وDKIM معًا.",
+  "spam_reason_dmarc_quarantine_both_failed": "يطلب نطاق المرسل من المستقبلين الحذر من مثل هذه الرسائل، وقد فشل فحصا SPF وDKIM معًا.",
+  "spam_reason_spf_failed_no_dkim": "تعذّر التحقق من المرسل: فشل SPF ولا يوجد توقيع صالح.",
+  "spam_reason_dmarc_policy_without_failure": "فشل أحد فحوص المرسل ونجح الآخر، لذلك سُلّمت الرسالة."
 }

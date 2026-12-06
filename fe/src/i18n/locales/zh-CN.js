@@ -277,5 +277,16 @@ export default {
   "preview": "预览",
   "storage": "存储空间",
   "storage_unlimited": "无限制",
-  "search_all_folders": "所有文件夹"
+  "search_all_folders": "所有文件夹",
+  "report_spam": "举报垃圾邮件",
+  "not_spam": "这不是垃圾邮件",
+  "reported_spam": "已移到垃圾邮件箱，并封锁此发件人",
+  "reported_not_spam": "已移回收件箱，并允许此发件人",
+  "spam_banner_title": "这封邮件位于垃圾邮件箱",
+  "spam_reason_blocked_sender": "你封锁了这位发件人。",
+  "spam_reason_spoofed_local_domain": "它自称来自你的域，但发件人验证失败。",
+  "spam_reason_dmarc_reject_both_failed": "发件人域要求收件端拒收这类邮件，而 SPF 与 DKIM 检查都失败。",
+  "spam_reason_dmarc_quarantine_both_failed": "发件人域要求收件端对这类邮件保持怀疑，而 SPF 与 DKIM 检查都失败。",
+  "spam_reason_spf_failed_no_dkim": "无法验证发件人：SPF 失败，且没有有效签名。",
+  "spam_reason_dmarc_policy_without_failure": "发件人检查有一项失败、另一项通过，因此照常投递。"
 }

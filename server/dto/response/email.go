@@ -8,6 +8,9 @@ type EmailResponseData struct {
 	Starred      int8 `json:"starred"`
 	SerialNumber int  `json:"serial_number"`
 	UeId         int  `json:"ue_id"`
+	// UeStatus is the mailbox relation status (junk, draft, trash), which is
+	// per user; Email.Status is the delivery state shared by every recipient.
+	UeStatus int8 `json:"ue_status"`
 }
 
 type UserEmailUIDData struct {

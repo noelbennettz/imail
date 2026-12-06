@@ -46,9 +46,14 @@ shortest install path; this file is the reference for everything else.
 - **ACME certificates** (for example Let's Encrypt) issued over HTTP-01 or
   DNS-01, with manual TXT records or a Cloudflare API token. You can also upload
   a certificate.
-- **DKIM signing**, SPF checking, DMARC/PTR guidance, and an optional rule that
-  drops mail for unknown recipients when SPF or DKIM fail (`spamFilterLevel`).
-  This setting does not score normal mail.
+- **DKIM signing**, SPF checking and a DMARC lookup on inbound mail. When a
+  sender's domain publishes `p=reject` or `p=quarantine` and both SPF and DKIM
+  fail, the message goes to Junk with the reason attached. `spamFilterLevel`
+  separately decides what happens to mail for unknown recipients.
+- **A spam verdict the reader can see and argue with.** Every message carries
+  the signals that fired, the webmail shows them in a banner, and two buttons —
+  *Report spam* and *Not spam* — move the message and remember that sender for
+  that mailbox (block or allow), overriding what the server measured.
 - **Material 3 web UI**: light/dark/system themes, responsive mobile layout,
   search, conversation grouping, message view, reply, reply-all, forward and
   attachment download.
@@ -89,11 +94,17 @@ feature is missing instead of leaving you to file a bug about it.
   personal or small-team mailbox and needs no index maintenance on three
   database dialects; on a mailbox of hundreds of thousands of messages it will
   be slow. Attachment names and date ranges are not searchable.
-- **No spam scoring, no learning filter, no antivirus.** iMail signs with DKIM,
-  checks SPF, and can drop mail for unknown recipients when authentication
-  fails (`spamFilterLevel`). If you need content scoring or attachment scanning,
-  put a filter in front of port 25 — rspamd, for example — and let iMail accept
-  what it forwards.
+- **No content scoring, no learning filter, no antivirus.** The inbound check
+  is a short, explainable list: the owner's allow/block entry, a spoofed local
+  domain, and the sender domain's DMARC policy combined with the SPF and DKIM
+  results. There is no bayesian training data and no attachment scanning. If you
+  need those, put a filter in front of port 25 — rspamd, for example — and let
+  iMail accept what it forwards.
+- **No alignment computation.** DMARC asks whether SPF or DKIM covers the
+  *From* header's domain; iMail treats "SPF passed or DKIM passed" as a pass, so
+  a message authenticated for a different domain it also sends for would not be
+  caught. This is a deliberate simplification: real alignment needs the
+  authentication results per identifier, not the two booleans the parser keeps.
 - **No labels.** A message lives in exactly one folder, as IMAP expects. Use
   custom folders and rules instead of Gmail-style multi-label views.
 - **No calendar, contacts sync, or CalDAV/CardDAV.** Card and calendar data are
@@ -463,6 +474,28 @@ Raw MIME is stored in the database for new SMTP messages so “View source” ca
 show the original headers, attachments and custom headers. This increases disk
 usage; include the database in backups and monitor free space.
 
+### Junk mail
+
+A message is moved to Junk by an inbound check that is short enough to explain:
+
+- **You blocked the sender.** The *Report spam* button moves the message to Junk
+  and records the sender in `sender_list` for your mailbox only.
+- **It spoofs your own domain.** A message claiming to come from one of your
+  domains that fails SPF is junk, whatever its content.
+- **The sender's domain asks for it.** If `_dmarc.<domain>` publishes
+  `p=reject` or `p=quarantine` and both the SPF and DKIM checks fail, the message
+  is junk. Mail from a domain with no DMARC record is not moved, but a
+  double failure is still recorded.
+
+The message view shows a banner in Junk with the reason, and *Not spam* moves it
+back to the Inbox and records an allowance for that sender. An allowance
+outranks everything above: a person who says "this is not spam" knows more than
+SPF does.
+
+`spamFilterLevel`, in the configuration reference, is a different setting: it
+only decides whether mail for a **non-existent** recipient is dropped instead of
+being handed to the administrator.
+
 ## Administration
 
 Open the settings page (`#/settings` in the web client) from the mailbox or the
@@ -606,7 +639,10 @@ Notes:
   `0` keeps every trashed message.
 - `spamFilterLevel` only decides what happens to mail for unknown recipients:
   when the configured SPF/DKIM condition fails, iMail drops that mail instead of
-  handing it to an administrator. It does not score mail for existing mailboxes.
+  handing it to an administrator. It does not affect mail for existing mailboxes;
+  that mail is classified by the DMARC verdict described under *Junk mail*.
+- Sender allow/block entries live in the `sender_list` table, one row per
+  mailbox and sender, written by the *Report spam* and *Not spam* buttons.
 - `domainCertificates` stores per-domain mode/provider/token metadata. Use the
   Domains page rather than editing it by hand.
 - MySQL and PostgreSQL take the connection string in `dbDSN` and the driver name
