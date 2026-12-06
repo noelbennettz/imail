@@ -3,7 +3,7 @@ import {RouterView, useRoute} from 'vue-router'
 import HomeHeader from '@/components/HomeHeader.vue'
 import HomeAside from '@/components/HomeAside.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue'
-import {computed, ref, watch, onMounted} from 'vue'
+import {computed, ref, watch, onMounted, onUnmounted} from 'vue'
 import {useGlobalStatusStore} from "@/stores/useGlobalStatusStore";
 import {language, languages, setLanguage} from '@/i18n/i18n'
 import useGroupStore from '@/stores/group'
@@ -30,12 +30,57 @@ const updateTitle = () => {
 
 watch(() => groupStore.items, updateTitle, {deep: true})
 
+// New mail used to show up only after reloading. One cheap folder-count request
+// a minute keeps the badge and the open folder current without a socket, and it
+// is paused while the tab is hidden so a forgotten tab costs nothing.
+const POLL_INTERVAL_MS = 60_000
+let pollTimer = null
+
+const pollGroups = () => {
+  if (!globalStatus.isLogin || document.hidden) return
+  groupStore.refreshItems()
+}
+
+const startPolling = () => {
+  stopPolling()
+  pollTimer = window.setInterval(pollGroups, POLL_INTERVAL_MS)
+}
+
+const stopPolling = () => {
+  if (pollTimer) {
+    window.clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+const onVisibilityChange = () => {
+  if (!document.hidden) pollGroups()
+}
+
 onMounted(async () => {
   await globalStatus.init(() => {});
   if (globalStatus.isLogin) {
     groupStore.loadItems().then(updateTitle)
+    startPolling()
   }
+  document.addEventListener('visibilitychange', onVisibilityChange)
 });
+
+onUnmounted(() => {
+  stopPolling()
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+})
+
+// Signing in happens after this component mounts, so the poller starts here
+// rather than only in onMounted.
+watch(() => globalStatus.isLogin, (loggedIn) => {
+  if (loggedIn) {
+    groupStore.loadItems().then(updateTitle)
+    startPolling()
+    return
+  }
+  stopPolling()
+})
 
 watch(
     () => route.fullPath,

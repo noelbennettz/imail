@@ -310,6 +310,13 @@ watch(() => route.query.q, () => {
   fetchList(1)
 })
 
+// A poll found a different folder count: refresh the open folder unless the
+// user is in the middle of a selection, which a reload would throw away.
+watch(() => groupStore.revision, () => {
+  if (hasSelection.value || loading.value) return
+  fetchList()
+})
+
 const rowClick = function (row) {
   const query = conversationMode.value ? {thread: '1'} : {}
   router.push({path: "/detail/" + row.id, query})

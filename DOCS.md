@@ -439,6 +439,11 @@ The mailbox supports:
   by a daily job; `0` (the default) keeps them until they are deleted by hand.
 - The mailbox owner sees the storage used against the quota in the account menu,
   and the bar turns red from 90%.
+- New mail: the client asks for the folder counts once a minute, so the sidebar
+  badge and the open folder catch up within a minute while the tab is visible;
+  polling pauses while the tab is hidden and resumes when it comes back. There
+  is no push channel, so a message can be up to a minute late and a folder
+  without a badge (Sent, Trash) does not trigger a refresh.
 
 Raw MIME is stored in the database for new SMTP messages so “View source” can
 show the original headers, attachments and custom headers. This increases disk
