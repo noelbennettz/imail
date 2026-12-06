@@ -76,7 +76,10 @@ shortest install path; this file is the reference for everything else.
   index (see [Scope and non-goals](#scope-and-non-goals)).
 - **Conversation view** loads five messages at a time. Scroll to the bottom or
   press “Load more” to continue. Each message has its own menu for viewing the
-  original source or deleting that single message.
+  original source or deleting that single message. Threads are joined by the
+  `In-Reply-To`/`References` headers when the senders set them, and fall back to
+  the normalized subject (stripping `Re:`, `Fwd:`, localized prefixes) when they
+  do not.
 - **Seven UI languages** — English, Arabic, Spanish, French, Russian and
   Simplified Chinese (the six official languages of the United Nations) plus
   Traditional Chinese. All UI assets, including the Inter font, are served
@@ -442,7 +445,10 @@ The mailbox supports:
   an **All folders** checkbox: on (the default) the search spans the whole
   mailbox, off it stays inside the current folder. Sender searches match the
   address and the display name; attachment names are not searched.
-- Conversation mode with subject normalization across `Re:`, `Fwd:`, localized
+- Conversation mode: replies are joined by the `In-Reply-To`/`References`
+  headers, so a reply sent under a new subject still belongs to its thread. When
+  a message carries no such header — older mail, or a client that omits it — the
+  group falls back to subject normalization across `Re:`, `Fwd:`, localized
   reply/forward prefixes and multiple folders.
 - Compose: the **To**, **Cc** and **Bcc** fields suggest addresses from the
   mailbox's own history — senders of received mail and recipients of sent mail,

@@ -36,6 +36,10 @@ type Email struct {
 	SendDate     time.Time      `xorm:"send_date comment('delivery time')" json:"send_date"`
 	CreateTime   time.Time      `xorm:"create_time created" json:"create_time"`
 	MsgID        string         `xorm:"msg_id varchar(255) notnull default('') comment('RFC-compliant Message-ID, generated once on creation')" json:"msg_id"`
+	// ThreadRefs holds the In-Reply-To/References chain as a JSON array of
+	// message ids, so a thread can be rebuilt without trusting the subject.
+	// The column is not called "references": that is a reserved word in MySQL.
+	ThreadRefs string `xorm:"thread_refs text comment('JSON array of parent message ids')" json:"-"`
 }
 
 func (d *Email) TableName() string {

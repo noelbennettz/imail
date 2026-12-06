@@ -100,6 +100,36 @@ func TestEmailBuildBytesAcceptsLegacyDate(t *testing.T) {
 	}
 }
 
+func TestEmailThreadHeaders(t *testing.T) {
+	raw := "From: Ada <ada@example.org>\r\n" +
+		"To: neo@example.com\r\n" +
+		"Subject: Re: Budget\r\n" +
+		"Message-Id: <child@example.org>\r\n" +
+		"In-Reply-To: <parent@example.org>\r\n" +
+		"References: <root@example.org>\r\n <parent@example.org>\r\n" +
+		"Date: Mon, 02 Jan 2006 15:04:05 -0700\r\n" +
+		"Content-Type: text/plain\r\n\r\nbody\r\n"
+
+	email := NewEmailFromReader([]string{"neo@example.com"}, bytes.NewReader([]byte(raw)), len(raw))
+	if email.MsgID != "child@example.org" {
+		t.Fatalf("MsgID = %q", email.MsgID)
+	}
+	if email.InReplyTo != "parent@example.org" {
+		t.Fatalf("InReplyTo = %q", email.InReplyTo)
+	}
+	// The References header is folded over two lines; both ids belong to the
+	// chain and the older one comes first.
+	want := []string{"root@example.org", "parent@example.org"}
+	if len(email.References) != len(want) {
+		t.Fatalf("References = %v", email.References)
+	}
+	for i, id := range want {
+		if email.References[i] != id {
+			t.Fatalf("References[%d] = %q, want %q", i, email.References[i], id)
+		}
+	}
+}
+
 func TestHtmlTxtAttachment(t *testing.T) {
 	emailBytes := `From: "=?utf-8?B?amlubnJyeQ==?=" <ok@xjiangwei.cn>
 To: "=?utf-8?B?YWRtaW4=?=" <admin@example.test>

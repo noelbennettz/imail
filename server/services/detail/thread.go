@@ -1,11 +1,11 @@
 package detail
 
 import (
+	"encoding/json"
 	"regexp"
 	"sort"
 	"strings"
 
-	"github.com/noelbennettz/imail/config"
 	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/dto/response"
 	"github.com/noelbennettz/imail/utils/context"
@@ -25,6 +25,68 @@ type threadCandidate struct {
 	ID      int    `xorm:"id"`
 	Subject string `xorm:"subject"`
 	Status  int    `xorm:"status"`
+	MsgID   string `xorm:"msg_id"`
+}
+
+// referenceThreadIDs collects every message in the mailbox that belongs to the
+// same chain as the anchor: the anchor's own Message-ID, plus anything whose
+// stored References mention it. It returns the root id (the oldest reference, so
+// a thread that was answered under a new subject still joins up) and the ids
+// that belong to it.
+func referenceThreadIDs(ctx *context.Context, anchorID int) (root string, ids map[int]bool) {
+	ids = map[int]bool{}
+	var anchor struct {
+		MsgID string `xorm:"msg_id"`
+		Refs  string `xorm:"thread_refs"`
+	}
+	if has, err := db.Instance.Table("email").Where("id = ?", anchorID).Get(&anchor); err != nil || !has {
+		return "", ids
+	}
+
+	var chain []string
+	if anchor.Refs != "" {
+		_ = json.Unmarshal([]byte(anchor.Refs), &chain)
+	}
+	root = anchor.MsgID
+	if len(chain) > 0 {
+		root = chain[0]
+	}
+	if root == "" {
+		return "", ids
+	}
+
+	needle := "%" + escapeLike(root) + "%"
+	// The matching is done in Go as well: a LIKE over the JSON column can match
+	// a longer id that merely contains this one, and a false join is worse than
+	// a slower query.
+	var rows []struct {
+		ID   int    `xorm:"id"`
+		Msg  string `xorm:"msg_id"`
+		Refs string `xorm:"thread_refs"`
+	}
+	query := `SELECT e.id, e.msg_id, e.thread_refs FROM email e
+		JOIN user_email ue ON e.id = ue.email_id
+		WHERE ue.user_id = ? AND (e.msg_id = ? OR e.thread_refs LIKE ?)`
+	if err := db.Instance.SQL(query, ctx.UserID, root, needle).Find(&rows); err != nil {
+		return root, ids
+	}
+	for _, row := range rows {
+		if row.Msg == root {
+			ids[row.ID] = true
+			continue
+		}
+		var refs []string
+		if json.Unmarshal([]byte(row.Refs), &refs) != nil {
+			continue
+		}
+		for _, ref := range refs {
+			if ref == root {
+				ids[row.ID] = true
+				break
+			}
+		}
+	}
+	return root, ids
 }
 
 // GetEmailThread returns a page of messages in the conversation that contains
@@ -48,7 +110,7 @@ func GetEmailThread(ctx *context.Context, id int, markRead bool, offset, limit i
 
 	pattern := "%" + escapeLike(base) + "%"
 	escapeClause := `ESCAPE '\'`
-	if config.Instance != nil && config.Instance.DbType == config.DBTypeMySQL {
+	if db.MySQL() {
 		// MySQL treats a backslash inside a string literal as an escape, so the
 		// escape character itself has to be written twice.
 		escapeClause = `ESCAPE '\\'`
@@ -66,6 +128,14 @@ func GetEmailThread(ctx *context.Context, id int, markRead bool, offset, limit i
 	ids := make([]int, 0, len(candidates))
 	seen := map[int]bool{id: true}
 	ids = append(ids, id)
+	_, referenceIDs := referenceThreadIDs(ctx, id)
+	for candidateID := range referenceIDs {
+		if seen[candidateID] {
+			continue
+		}
+		seen[candidateID] = true
+		ids = append(ids, candidateID)
+	}
 	for _, candidate := range candidates {
 		if !includeDeleted && candidate.Status == 3 {
 			continue

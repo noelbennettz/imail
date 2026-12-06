@@ -86,8 +86,32 @@ type Email struct {
 	Status         int // 0 = not sent, 1 = sent, 2 = send failed, 3 = deleted, 5 = spam
 	MessageId      int64
 	MsgID          string // RFC-compliant Message-ID, persisted in DB
+	// InReplyTo is the single id this message answers, References is the chain
+	// that came before it. Both are stored without angle brackets.
+	InReplyTo  string
+	References []string
 	Size           int
 	Authentication *EmailAuthentication
+}
+
+// trimMessageID removes the angle brackets and whitespace a Message-ID header
+// is wrapped in.
+func trimMessageID(value string) string {
+	return strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(value), "<"), ">"))
+}
+
+// splitMessageIDs reads the References header, which may be folded over several
+// header lines and holds any number of <id> tokens.
+func splitMessageIDs(values []string) []string {
+	ids := make([]string, 0, 4)
+	for _, value := range values {
+		for _, field := range strings.Fields(value) {
+			if id := trimMessageID(field); id != "" {
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids
 }
 
 // GenerateMsgID creates an RFC-compliant Message-ID unique enough to avoid spam filters.
@@ -256,6 +280,11 @@ func NewEmailFromReader(to []string, r io.Reader, size int) *Email {
 	if mid := m.Header.Get("Message-Id"); mid != "" {
 		ret.MsgID = strings.TrimPrefix(strings.TrimSuffix(strings.TrimSpace(mid), ">"), "<")
 	}
+	// In-Reply-To and References are what ties a reply to its thread. They are
+	// kept as a flat list of ids, oldest first, so threading does not depend on
+	// the subject line, which people and clients rewrite freely.
+	ret.InReplyTo = trimMessageID(m.Header.Get("In-Reply-To"))
+	ret.References = splitMessageIDs(m.Header.Values("References"))
 	ret.From = buildUser(m.Header.Get("From"))
 
 	smtpTo := buildUsers(to)

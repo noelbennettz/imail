@@ -188,6 +188,7 @@ func saveEmail(ctx *context.Context, size int, rawMIME []byte, email *parsemail.
 		CreateTime:   time.Now(),
 		CronSendTime: time.Now(),
 		MsgID:        msgID,
+		ThreadRefs:   json2string(threadReferences(email)),
 	}
 
 	var userIDs []int
@@ -226,6 +227,24 @@ func saveEmail(ctx *context.Context, size int, rawMIME []byte, email *parsemail.
 	email.MessageId = cast.ToInt64(saved.Id)
 	email.MsgID = saved.MsgID
 	return users, saved, nil
+}
+
+// threadReferences is the chain a message answers: the References header when
+// the sender sent one, and the In-Reply-To id when it did not. Stored as a JSON
+// array so a thread is rebuilt from ids, not from the subject line.
+func threadReferences(email *parsemail.Email) []string {
+	refs := make([]string, 0, len(email.References)+1)
+	seen := map[string]bool{}
+	for _, id := range email.References {
+		if id != "" && !seen[id] {
+			seen[id] = true
+			refs = append(refs, id)
+		}
+	}
+	if email.InReplyTo != "" && !seen[email.InReplyTo] {
+		refs = append(refs, email.InReplyTo)
+	}
+	return refs
 }
 
 // envelopeSender is the address SPF must authenticate: the SMTP MAIL FROM,

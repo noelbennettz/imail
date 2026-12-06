@@ -47,7 +47,7 @@ func SuggestRecipients(ctx *context.Context, w http.ResponseWriter, req *http.Re
 	// "to" is a keyword on PostgreSQL and a string literal in MySQL unless
 	// ANSI_QUOTES is on, so the identifier is quoted to match the live dialect.
 	toColumn := `"to"`
-	if dialect := db.Instance.Dialect(); dialect != nil && dialect.URI() != nil && dialect.URI().DBType == "mysql" {
+	if db.MySQL() {
 		toColumn = "`to`"
 	}
 	type sentRow struct {

@@ -153,7 +153,7 @@ jobs:
         env:
           IMAIL_TEST_DB: ${{ matrix.backend }}
           IMAIL_TEST_DSN: ${{ matrix.dsn }}
-        run: go test -p 1 ./services/queue/ ./controllers/email/ ./services/list/ ./services/del_email/
+        run: go test -p 1 ./services/queue/ ./controllers/email/ ./services/list/ ./services/del_email/ ./services/detail/
 
       - name: Keep only the newest three runs (final)
         if: always()

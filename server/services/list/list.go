@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/noelbennettz/imail/config"
 	"github.com/noelbennettz/imail/consts"
 	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/dto"
@@ -23,7 +22,7 @@ var emailColumnNames = []string{
 }
 
 func quoteIdentifier(name string) string {
-	if config.Instance != nil && config.Instance.DbType == config.DBTypeMySQL {
+	if db.MySQL() {
 		return "`" + name + "`"
 	}
 	return `"` + name + `"`
