@@ -232,8 +232,8 @@ func isPermanentSMTPResponse(err error) bool {
 	return errors.As(err, &protocolErr) && protocolErr.Code >= 500 && protocolErr.Code <= 599
 }
 
-// tryDeliverToMX tries to deliver to a single MX host, following the original strategy order
-// STARTTLS:25 → 587 → 465 → plaintext:25
+// tryDeliverToMX tries to deliver to a single MX host, in this order:
+// STARTTLS:25 → STARTTLS:587 → implicit TLS:465. There is no plaintext attempt.
 func tryDeliverToMX(ctx *context.Context, mxHost, domain, from, fromDomain string, to []string, data []byte) error {
 	mxHost = strings.TrimSuffix(strings.TrimSpace(mxHost), ".")
 	if mxHost == "" {
