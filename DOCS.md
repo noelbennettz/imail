@@ -7,7 +7,7 @@ iMail is a self-hosted mail server for your own domains: one Go binary with an
 embedded Vue client. [README.md](README.md) covers the requirements and the
 shortest install path; this file is the reference for everything else.
 
-![The iMail sign-in screen](https://noelbennettz.github.io/imail/ui-login.png)
+![The iMail sign-in screen](docs/screenshots/login.png)
 
 ## Contents
 
