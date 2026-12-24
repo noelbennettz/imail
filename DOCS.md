@@ -751,7 +751,8 @@ Notes:
   `spamFilterLevel`.
 - The owner of an alias may send from it — from the webmail and over SMTP
   submission — because the alias belongs to the mailbox it delivers to. The
-  server signs with the alias domain's DKIM key, which it hosts, so SPF and DKIM
+  server signs with the hosted DKIM key under the sender domain's `d=` name (the
+  same public key is published for every configured domain), so SPF and DKIM
   stay aligned. Nobody else may use it as a sender address.
 - `spamFilterLevel` only decides what happens to mail for unknown recipients:
   when the configured SPF/DKIM condition fails, iMail drops that mail instead of
@@ -935,8 +936,8 @@ How to report a vulnerability, which versions are supported and what is out of
 scope is in [SECURITY.md](SECURITY.md). The list below is what the code does.
 
 - Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes (210,000
-  iterations). Password changes revoke existing sessions. Minimum length is 8
-  characters.
+  iterations). Password changes require the current password, then revoke
+  existing sessions. Length is 8–1024 characters.
 - Failed sign-ins are limited while `limitFailedSignins` is on (the default,
   including for `config.json` files written before the setting existed). The
   source address is the primary control: five failures within fifteen minutes
@@ -963,9 +964,10 @@ scope is in [SECURITY.md](SECURITY.md). The list below is what the code does.
   clears them. Administrators can turn the switch off on the Security page; it
   applies immediately.
 - Multi-domain deployments require a full `account@domain` login for web,
-  SMTP, IMAP and POP3 ([First login](#first-login)). The account namespace is
-  global: `account` is a unique column, so duplicate local parts across domains
-  are not possible.
+  SMTP, IMAP and POP3 ([First login](#first-login)), and a login with a domain
+  must name a configured domain. The account namespace is global and duplicate
+  local parts are rejected case-insensitively, so duplicate accounts across
+  domains are not possible.
 - TLS listeners require a known SNI by default. Keep `disableSNICheck` off.
 - Plaintext SMTP and POP3 greetings use a generic server name (`imail`) and do
   not disclose any configured mail domain.
@@ -975,6 +977,12 @@ scope is in [SECURITY.md](SECURITY.md). The list below is what the code does.
   cannot establish verified TLS is reported as a delivery failure.
 - Session cookies are `HttpOnly` and `SameSite=Lax`; `Secure` is enabled when
   HTTPS is enabled. Do not run an HTTPS deployment through an untrusted proxy.
+- State-changing API actions accept POST, and GET only for same-site callers:
+  requests marked `Sec-Fetch-Site: cross-site` or carrying another host's
+  `Origin`/`Referer` are rejected.
+- `config/config.json` is `0600` inside a `0700` `config/` directory; SQLite
+  databases are kept at `0600`, and MySQL/PostgreSQL DSNs are redacted from the
+  startup log.
 - The setup wizard is available before initialisation only, and its API requires
   the one-time setup token printed in the container log. The token is compared in
   constant time and dropped once initialisation succeeds; it keeps a stranger

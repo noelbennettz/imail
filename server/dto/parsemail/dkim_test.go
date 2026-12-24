@@ -3,6 +3,8 @@ package parsemail
 import (
 	"strings"
 	"testing"
+
+	"github.com/noelbennettz/imail/config"
 )
 
 func TestCheck(t *testing.T) {
@@ -24,5 +26,17 @@ func TestCheckRejectsInvalidSignatureWithTestDomain(t *testing.T) {
 		"\r\nbody\r\n"
 	if Check(nil, strings.NewReader(msg)) {
 		t.Fatal("an unverifiable test-domain signature was accepted")
+	}
+}
+
+func TestSigningDomainUsesConfiguredSenderDomain(t *testing.T) {
+	old := config.Instance
+	defer func() { config.Instance = old }()
+	config.Instance = &config.Config{Domain: "example.com", Domains: []string{"example.com", "second.example"}}
+	if got := SigningDomain("alice@second.example"); got != "second.example" {
+		t.Fatalf("SigningDomain = %q, want second.example", got)
+	}
+	if got := SigningDomain("alice@other.example"); got != "example.com" {
+		t.Fatalf("SigningDomain for unknown domain = %q, want primary", got)
 	}
 }

@@ -66,12 +66,32 @@ func loadPrivateKey(path string) (crypto.Signer, error) {
 	}
 }
 
-func (p *Dkim) Sign(msgData string) []byte {
+// SigningDomain picks the DKIM d= domain for a From address: the sender's
+// domain when it is one this server hosts, otherwise the primary domain. The
+// same public key is published for every configured domain, so each domain can
+// verify a signature that names it.
+func SigningDomain(fromAddress string) string {
+	if at := strings.LastIndex(fromAddress, "@"); at > 0 {
+		if domain := strings.ToLower(strings.TrimSpace(fromAddress[at+1:])); domain != "" {
+			for _, configured := range config.Instance.Domains {
+				if strings.EqualFold(configured, domain) {
+					return domain
+				}
+			}
+		}
+	}
+	return config.Instance.Domain
+}
+
+func (p *Dkim) Sign(msgData, signDomain string) []byte {
 	var b bytes.Buffer
 	r := strings.NewReader(msgData)
+	if strings.TrimSpace(signDomain) == "" {
+		signDomain = config.Instance.Domain
+	}
 
 	options := &dkim.SignOptions{
-		Domain:   config.Instance.Domain,
+		Domain:   signDomain,
 		Selector: "default",
 		Signer:   p.privateKey,
 	}

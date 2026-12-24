@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/noelbennettz/imail/controllers"
 	"github.com/noelbennettz/imail/dto/response"
 	"github.com/noelbennettz/imail/services/del_email"
 	"github.com/noelbennettz/imail/utils/context"
@@ -43,8 +44,7 @@ func EmailDelete(ctx *context.Context, w http.ResponseWriter, req *http.Request)
 // EmptyTrash permanently deletes everything in the user's Trash. It is the
 // same operation as deleting inside Trash, but without selecting every row.
 func EmptyTrash(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
-	if req.Method != http.MethodPost {
-		response.NewErrorResponse(response.ParamsError, "use POST", "").FPrint(w)
+	if !controllers.AllowStateChange(w, req) {
 		return
 	}
 	count, err := del_email.EmptyTrash(ctx)

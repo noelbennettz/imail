@@ -76,8 +76,7 @@ func ModifyPassword(ctx *context.Context, w http.ResponseWriter, req *http.Reque
 // answer to "I left a laptop signed in", and it also invalidates a copied
 // cookie because the token is rotated.
 func SignOutEverywhere(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
-	if req.Method != http.MethodPost {
-		response.NewErrorResponse(response.ParamsError, "use POST", "").FPrint(w)
+	if !AllowStateChange(w, req) {
 		return
 	}
 	var user models.User

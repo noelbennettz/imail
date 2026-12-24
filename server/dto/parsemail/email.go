@@ -575,7 +575,7 @@ func (e *Email) ForwardBuildBytes(ctx *context.Context, sender *models.User, for
 	}
 
 	// Sign with dkim before returning
-	return instance.Sign(b.String())
+	return instance.Sign(b.String(), SigningDomain(senderEmailAddress))
 }
 
 func (e *Email) BuildPart(ctx *context.Context, loc []int) []byte {
@@ -753,7 +753,7 @@ func (e *Email) BuildBytes(ctx *context.Context, dkim bool) []byte {
 
 	if dkim {
 		// Sign with dkim before returning
-		return instance.Sign(b.String())
+		return instance.Sign(b.String(), SigningDomain(e.From.EmailAddress))
 	}
 	return b.Bytes()
 }

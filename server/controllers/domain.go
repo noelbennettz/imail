@@ -308,8 +308,7 @@ func RestartServer(ctx *context.Context, w http.ResponseWriter, req *http.Reques
 		response.NewErrorResponse(response.NoAccessPrivileges, "No access privileges", "").FPrint(w)
 		return
 	}
-	if req.Method != http.MethodPost {
-		response.NewErrorResponse(response.ParamsError, "use POST", "").FPrint(w)
+	if !AllowStateChange(w, req) {
 		return
 	}
 	response.NewSuccessResponse("Restarting").FPrint(w)
