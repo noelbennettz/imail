@@ -65,6 +65,12 @@
         <section v-if="activeTab === 'rules'" class="admin-panel">
           <RuleSettings/>
         </section>
+        <section v-if="activeTab === 'api'" class="admin-panel">
+          <ApiSettings/>
+        </section>
+        <section v-if="activeTab === 'api_admin'" class="admin-panel">
+          <ApiAdminSettings/>
+        </section>
       </main>
     </div>
 
@@ -74,13 +80,15 @@
 <script setup>
 import {computed, onMounted, ref} from 'vue'
 import {useRouter} from 'vue-router'
-import {Back, Folder, Lock, OfficeBuilding, Key, Setting, User} from '@element-plus/icons-vue'
+import {Back, Connection, Folder, Lock, OfficeBuilding, Key, Setting, User} from '@element-plus/icons-vue'
 import UserManagement from '@/components/UserManagement.vue'
 import DomainManagement from '@/components/DomainManagement.vue'
 import SecuritySettings from '@/components/SecuritySettings.vue'
 import ProtectionSettings from '@/components/ProtectionSettings.vue'
 import GroupSettings from '@/components/GroupSettings.vue'
 import RuleSettings from '@/components/RuleSettings.vue'
+import ApiSettings from '@/components/ApiSettings.vue'
+import ApiAdminSettings from '@/components/ApiAdminSettings.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import {useGlobalStatusStore} from '@/stores/useGlobalStatusStore'
 import lang, {language, languages, setLanguage} from '@/i18n/i18n'
@@ -94,12 +102,18 @@ const tabs = [
   {name: 'security', label: lang.admin_password, icon: Lock, group: 'settings'},
   {name: 'folders', label: lang.admin_folders, icon: Folder, group: 'settings'},
   {name: 'rules', label: lang.admin_rules, icon: Setting, group: 'settings'},
+  {name: 'api', label: lang.api_tab, icon: Connection, group: 'settings'},
   {name: 'users', label: lang.admin_users, icon: User, group: 'administration'},
   {name: 'domains', label: lang.admin_domains, icon: OfficeBuilding, group: 'administration'},
   {name: 'protection', label: lang.admin_security, icon: Key, group: 'administration'},
+  {name: 'api_admin', label: lang.api_admin_title, icon: Connection, group: 'administration'},
 ]
 
-const settingsTabs = computed(() => tabs.filter(tab => tab.group === 'settings'))
+// The user-facing MCP/API tab disappears entirely when the administrator turns
+// the server-wide switch off. The admin switch stays reachable under
+// Administration so it can be turned back on.
+const settingsTabs = computed(() => tabs.filter(tab =>
+  tab.group === 'settings' && (tab.name !== 'api' || userInfos.api_available === true)))
 const adminTabs = computed(() => tabs.filter(tab => tab.group === 'administration'))
 
 onMounted(() => {

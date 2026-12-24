@@ -15,6 +15,10 @@ type User struct {
 	// Domain is the primary domain of this mailbox. Empty means any
 	// configured domain (legacy accounts).
 	Domain string `xorm:"domain varchar(100) notnull default('') comment('primary domain of the mailbox')" json:"domain"`
+	// ApiEnabled is the owner's switch for MCP/API tokens. Off by default:
+	// creating a token requires opting in. The administrator's server-wide
+	// switch is in config.json and is checked before this flag on each request.
+	ApiEnabled int8 `xorm:"api_enabled tinyint(1) notnull default(0) comment('owner enabled MCP/API access')" json:"-"`
 }
 
 func (p User) TableName() string {

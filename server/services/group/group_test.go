@@ -82,3 +82,59 @@ func TestUnreadForTag(t *testing.T) {
 		}
 	}
 }
+
+// The sidebar now asks for all badges in one call, so the batch answer has to
+// match the single-tag function for every kind of folder.
+func TestUnreadForTagsBatchAndGroupTree(t *testing.T) {
+	oldConfig := config.Instance
+	config.Instance = &config.Config{
+		DbType: config.DBTypeSQLite,
+		DbDSN:  filepath.Join(t.TempDir(), "test.db"),
+	}
+	t.Cleanup(func() { config.Instance = oldConfig })
+	if err := db.Init("test"); err != nil {
+		t.Fatalf("init database: %v", err)
+	}
+	db.Instance.ShowSQL(false)
+
+	root := &models.Group{Name: "Work", UserId: 1}
+	if _, err := db.Instance.Insert(root); err != nil {
+		t.Fatal(err)
+	}
+	child := &models.Group{Name: "Clients", ParentId: root.ID, UserId: 1}
+	if _, err := db.Instance.Insert(child); err != nil {
+		t.Fatal(err)
+	}
+	rows := []models.UserEmail{
+		{UserID: 1, EmailID: 1, IsRead: 0, GroupId: 0, Status: 0},
+		{UserID: 1, EmailID: 2, IsRead: 0, GroupId: 0, Status: 5},
+		{UserID: 1, EmailID: 3, IsRead: 0, GroupId: root.ID, Status: 0},
+		{UserID: 1, EmailID: 4, IsRead: 1, GroupId: root.ID, Status: 0},
+		{UserID: 1, EmailID: 5, IsRead: 0, GroupId: child.ID, Status: 1, Starred: 1},
+		{UserID: 2, EmailID: 6, IsRead: 0, GroupId: child.ID, Status: 0},
+	}
+	for i := range rows {
+		if _, err := db.Instance.Insert(&rows[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx := &context.Context{UserID: 1}
+	tags := []dto.SearchTag{
+		{Type: 0, Status: -1, GroupId: 0},
+		{Type: -1, Status: -1, GroupId: -1, Starred: 1},
+		{Type: -1, Status: 5},
+		{GroupId: root.ID, Status: -1, Type: -1},
+		{GroupId: child.ID, Status: -1, Type: -1},
+		{Type: 1, Status: -1},
+	}
+	got := UnreadForTags(ctx, tags)
+	for i, tag := range tags {
+		if want := UnreadForTag(ctx, tag); got[i] != want {
+			t.Fatalf("tag %d %+v: batch %d, single %d", i, tag, got[i], want)
+		}
+	}
+	tree := GetGroupInfoList(ctx)
+	if len(tree) != 1 || tree[0].Id != root.ID || len(tree[0].Children) != 1 || tree[0].Children[0].Id != child.ID {
+		t.Fatalf("tree = %+v, want Work > Clients", tree)
+	}
+}

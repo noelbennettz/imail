@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/dto/parsemail"
 	"github.com/noelbennettz/imail/utils/context"
 )
@@ -18,8 +19,16 @@ func GetEmailSource(ctx *context.Context, id int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if strings.TrimSpace(message.RawMIME) != "" {
-		return message.RawMIME, nil
+	// GetEmailDetail skips raw_mime because the detail response never uses it.
+	// The source view is the one endpoint that wants the original bytes, so it
+	// loads that single column separately.
+	var raw struct {
+		RawMIME string `xorm:"raw_mime"`
+	}
+	if has, err := db.Instance.Table("email").Select("raw_mime").Where("id=?", id).Get(&raw); err != nil {
+		return "", err
+	} else if has && strings.TrimSpace(raw.RawMIME) != "" {
+		return raw.RawMIME, nil
 	}
 
 	formatUsers := func(raw string) string {

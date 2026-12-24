@@ -252,9 +252,33 @@ func DelGroup(ctx *context.Context, groupId int) (bool, error) {
 	return num > 0, nil
 }
 
-// GetGroupInfoList returns all groups
+// GetGroupInfoList returns all groups as a tree. It loads the whole table
+// once and builds the tree in memory: the previous recursive query issued one
+// SELECT per level, which grew with every nested folder. Unread counts are
+// filled by UnreadForTags in the same request that draws the sidebar.
 func GetGroupInfoList(ctx *context.Context) []*GroupItem {
-	return buildChildren(ctx, 0)
+	var groups []*models.Group
+	if err := db.Instance.Table("group").Where("user_id=?", ctx.UserID).OrderBy("id asc").Find(&groups); err != nil {
+		log.WithContext(ctx).Errorf("SQL Error:%v", err)
+	}
+	byParent := make(map[int][]*models.Group)
+	for _, group := range groups {
+		byParent[group.ParentId] = append(byParent[group.ParentId], group)
+	}
+	var build func(parentID int) []*GroupItem
+	build = func(parentID int) []*GroupItem {
+		var items []*GroupItem
+		for _, group := range byParent[parentID] {
+			items = append(items, &GroupItem{
+				Id:       group.ID,
+				Label:    group.Name,
+				Tag:      dto.SearchTag{GroupId: group.ID, Status: -1, Type: -1}.ToString(),
+				Children: build(group.ID),
+			})
+		}
+		return items
+	}
+	return build(0)
 }
 
 // MoveMailToGroup moves an email into a group
@@ -297,27 +321,6 @@ func MoveMailToGroup(ctx *context.Context, mailId []int, groupId int) bool {
 	}
 
 	return rowNum > 0
-}
-
-func buildChildren(ctx *context.Context, parentId int) []*GroupItem {
-	var ret []*GroupItem
-	var rootGroup []*models.Group
-	err := db.Instance.Table("group").Where("parent_id=? and user_id=?", parentId, ctx.UserID).Find(&rootGroup)
-	if err != nil {
-		log.WithContext(ctx).Errorf("SQL Error:%v", err)
-	}
-
-	for _, group := range rootGroup {
-		ret = append(ret, &GroupItem{
-			Id:       group.ID,
-			Label:    group.Name,
-			Tag:      dto.SearchTag{GroupId: group.ID, Status: -1, Type: -1}.ToString(),
-			Unread:   unreadInGroup(ctx, group.ID),
-			Children: buildChildren(ctx, group.ID),
-		})
-	}
-
-	return ret
 }
 
 func GetGroupList(ctx *context.Context) []*models.Group {
@@ -509,6 +512,66 @@ func UnreadForTag(ctx *context.Context, tag dto.SearchTag) int {
 			Where("user_id=? and starred=1 and is_read=0 and status<>?", ctx.UserID, consts.EmailStatusDel).Get(&count)
 	}
 	return count
+}
+
+type unreadTotals struct {
+	Inbox   int64 `xorm:"inbox"`
+	Junk    int64 `xorm:"junk"`
+	Starred int64 `xorm:"starred"`
+}
+
+type groupUnread struct {
+	GroupId int   `xorm:"group_id"`
+	Count   int64 `xorm:"count"`
+}
+
+// unreadByGroup returns the unread count of every custom folder in one grouped
+// query, so a sidebar with many folders still costs one round trip.
+func unreadByGroup(ctx *context.Context) map[int]int {
+	rows := []groupUnread{}
+	if err := db.Instance.SQL(`SELECT group_id AS group_id, COUNT(1) AS count
+		FROM user_email WHERE user_id = ? AND group_id > 0 AND is_read = 0
+		GROUP BY group_id`, ctx.UserID).Find(&rows); err != nil {
+		log.WithContext(ctx).Errorf("SQL Error:%v", err)
+	}
+	out := make(map[int]int, len(rows))
+	for _, row := range rows {
+		out[row.GroupId] = int(row.Count)
+	}
+	return out
+}
+
+// UnreadForTags computes the badges of every sidebar entry in one pass: one
+// aggregate for Inbox, Junk and Starred, one grouped count for custom folders.
+// Per-tag queries made /api/group cost one SELECT per folder on every poll.
+func UnreadForTags(ctx *context.Context, tags []dto.SearchTag) []int {
+	counts := make([]int, len(tags))
+	if len(tags) == 0 {
+		return counts
+	}
+	var totals unreadTotals
+	if _, err := db.Instance.SQL(`SELECT
+		COALESCE(SUM(CASE WHEN status = 0 AND (group_id = 0 OR group_id = ?) AND is_read = 0 THEN 1 ELSE 0 END), 0) AS inbox,
+		COALESCE(SUM(CASE WHEN ((status = 5 AND group_id = 0) OR group_id = ?) AND is_read = 0 THEN 1 ELSE 0 END), 0) AS junk,
+		COALESCE(SUM(CASE WHEN starred = 1 AND is_read = 0 AND status <> ? THEN 1 ELSE 0 END), 0) AS starred
+		FROM user_email WHERE user_id = ?`,
+		models.INBOX, models.Junk, consts.EmailStatusDel, ctx.UserID).Get(&totals); err != nil {
+		log.WithContext(ctx).Errorf("SQL Error:%v", err)
+	}
+	custom := unreadByGroup(ctx)
+	for i, tag := range tags {
+		switch {
+		case tag.GroupId > 0:
+			counts[i] = custom[tag.GroupId]
+		case tag.Type == 0 && tag.Status == -1: // INBOX
+			counts[i] = int(totals.Inbox)
+		case tag.Status == 5: // Junk
+			counts[i] = int(totals.Junk)
+		case tag.Starred == 1: // Starred, across every folder
+			counts[i] = int(totals.Starred)
+		}
+	}
+	return counts
 }
 
 func getGroupNum(ctx *context.Context, groupName string, mustUnread bool) int {

@@ -6,8 +6,7 @@ import (
 	"net/http"
 
 	"github.com/noelbennettz/imail/dto/response"
-	"github.com/noelbennettz/imail/models"
-	"github.com/noelbennettz/imail/services/group"
+	"github.com/noelbennettz/imail/services/api"
 	"github.com/noelbennettz/imail/utils/context"
 	log "github.com/sirupsen/logrus"
 )
@@ -24,24 +23,15 @@ func Move(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 		log.WithContext(ctx).Errorf("%+v", err)
 	}
 	var reqData moveRequest
-	err = json.Unmarshal(reqBytes, &reqData)
-	if err != nil {
+	if err := json.Unmarshal(reqBytes, &reqData); err != nil {
 		log.WithContext(ctx).Errorf("%+v", err)
 	}
-
 	if len(reqData.IDs) <= 0 {
 		response.NewErrorResponse(response.ParamsError, "invalid ID", "").FPrint(w)
 		return
 	}
-
-	if name, ok := models.GroupCodeToName[reqData.GroupId]; ok {
-		err := group.Move2DefaultBox(ctx, reqData.IDs, name)
-		if err != nil {
-			response.NewErrorResponse(response.ServerError, "Error", err.Error()).FPrint(w)
-			return
-		}
-	} else if !group.MoveMailToGroup(ctx, reqData.IDs, reqData.GroupId) {
-		response.NewErrorResponse(response.ServerError, "Error", "").FPrint(w)
+	if err := api.MoveEmails(ctx, reqData.IDs, reqData.GroupId, reqData.GroupName); err != nil {
+		writeAPIError(ctx, w, err)
 		return
 	}
 	response.NewSuccessResponse("success").FPrint(w)

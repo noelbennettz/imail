@@ -5,12 +5,11 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/noelbennettz/imail/dto"
 	"github.com/noelbennettz/imail/dto/response"
 	"github.com/noelbennettz/imail/i18n"
 	"github.com/noelbennettz/imail/models"
+	"github.com/noelbennettz/imail/services/api"
 	"github.com/noelbennettz/imail/services/group"
-	"github.com/noelbennettz/imail/utils/array"
 	"github.com/noelbennettz/imail/utils/context"
 	log "github.com/sirupsen/logrus"
 )
@@ -28,48 +27,7 @@ func GetUserGroupList(ctx *context.Context, w http.ResponseWriter, req *http.Req
 }
 
 func GetUserGroup(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
-	retData := []*group.GroupItem{
-		{
-			Label: i18n.GetText(ctx.Lang, "inbox"),
-			Tag:   dto.SearchTag{Type: 0, Status: -1, GroupId: 0}.ToString(),
-		},
-		{
-			// Starred is a view, not a folder: it spans every mailbox the user
-			// owns and never moves a message.
-			Label: i18n.GetText(ctx.Lang, "starred"),
-			Tag:   dto.SearchTag{Type: -1, Status: -1, GroupId: -1, Starred: 1}.ToString(),
-		},
-		{
-			Label: i18n.GetText(ctx.Lang, "outbox"),
-			Tag:   dto.SearchTag{Type: 1, Status: -1}.ToString(),
-		},
-		{
-			Label: i18n.GetText(ctx.Lang, "sketch"),
-			Tag:   dto.SearchTag{Type: 0, Status: 4}.ToString(),
-		},
-		{
-			Label: i18n.GetText(ctx.Lang, "junk"),
-			Tag:   dto.SearchTag{Type: -1, Status: 5}.ToString(),
-		},
-		{
-			Label: i18n.GetText(ctx.Lang, "deleted"),
-			Tag:   dto.SearchTag{Type: -1, Status: 3}.ToString(),
-		},
-	}
-
-	retData = array.Merge(retData, group.GetGroupInfoList(ctx))
-
-	// Badges are computed after the folders are assembled so the client only
-	// needs one request to draw the sidebar.
-	for _, item := range retData {
-		var tag dto.SearchTag
-		if err := json.Unmarshal([]byte(item.Tag), &tag); err != nil {
-			continue
-		}
-		item.Unread = group.UnreadForTag(ctx, tag)
-	}
-
-	response.NewSuccessResponse(retData).FPrint(w)
+	response.NewSuccessResponse(api.ListFolders(ctx)).FPrint(w)
 }
 
 type addGroupRequest struct {

@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/dto/response"
 	"github.com/noelbennettz/imail/models"
+	"github.com/noelbennettz/imail/services/api"
 	"github.com/noelbennettz/imail/services/quota"
 	"github.com/noelbennettz/imail/utils/array"
 	"github.com/noelbennettz/imail/utils/context"
@@ -54,6 +56,10 @@ type userView struct {
 
 func viewOf(user models.User) userView {
 	used, _ := quota.UsedBytes(user.ID)
+	return viewOfWithUsed(user, used)
+}
+
+func viewOfWithUsed(user models.User, used int64) userView {
 	return userView{
 		ID:        user.ID,
 		Account:   user.Account,
@@ -172,9 +178,17 @@ func UserList(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 		log.Errorf("%+v", err)
 	}
 
+	ids := make([]int, 0, len(users))
+	for _, user := range users {
+		ids = append(ids, user.ID)
+	}
+	usedByUser, err := quota.UsedBytesForUsers(ids)
+	if err != nil {
+		log.Errorf("%+v", err)
+	}
 	views := make([]userView, 0, len(users))
 	for _, user := range users {
-		views = append(views, viewOf(user))
+		views = append(views, viewOfWithUsed(user, usedByUser[user.ID]))
 	}
 
 	response.NewSuccessResponse(map[string]any{
@@ -185,24 +199,12 @@ func UserList(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 }
 
 func Info(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
-	domains := config.Instance.Domains
-	domains = array.Difference(domains, []string{config.Instance.Domain})
-	domains = append([]string{config.Instance.Domain}, domains...)
-
-	var self models.User
-	_, _ = db.Instance.ID(ctx.UserID).Get(&self)
-	used, _ := quota.UsedBytes(ctx.UserID)
-
-	response.NewSuccessResponse(map[string]any{
-		"account":    ctx.UserAccount,
-		"name":       ctx.UserName,
-		"is_admin":   ctx.IsAdmin,
-		"domains":    domains,
-		"domain":     ctx.UserDomain,
-		"quota":      self.Quota,
-		"quota_used": used,
-		"signature":  self.Signature,
-	}).FPrint(w)
+	info, err := api.AccountInfo(ctx)
+	if err != nil {
+		response.NewErrorResponse(response.ServerError, err.Error(), "").FPrint(w)
+		return
+	}
+	response.NewSuccessResponse(info).FPrint(w)
 }
 
 type profileRequest struct {
@@ -224,29 +226,18 @@ func UpdateProfile(ctx *context.Context, w http.ResponseWriter, req *http.Reques
 		response.NewErrorResponse(response.ParamsError, "params error", err.Error()).FPrint(w)
 		return
 	}
-	name := strings.TrimSpace(reqData.Name)
-	if name == "" {
-		response.NewErrorResponse(response.ParamsError, "name is required", "").FPrint(w)
-		return
-	}
-	if len([]rune(name)) > 64 {
-		response.NewErrorResponse(response.ParamsError, "name is too long", "").FPrint(w)
-		return
-	}
-	// A signature is HTML that the composer inserts; the same ceiling as a mail
-	// body keeps one profile from owning most of the database.
-	if len(reqData.Signature) > 32*1024 {
-		response.NewErrorResponse(response.ParamsError, "signature is too long", "").FPrint(w)
-		return
-	}
-
-	if _, err := db.Instance.Table(&models.User{}).Where("id = ?", ctx.UserID).
-		Cols("name", "signature").Update(map[string]any{"name": name, "signature": reqData.Signature}); err != nil {
+	updated, err := api.UpdateProfile(ctx, reqData.Name, reqData.Signature)
+	if err != nil {
+		var apiErr *api.Error
+		if errors.As(err, &apiErr) && apiErr.Status == http.StatusBadRequest {
+			response.NewErrorResponse(response.ParamsError, apiErr.Message, "").FPrint(w)
+			return
+		}
 		log.WithContext(ctx).Errorf("update profile: %v", err)
 		response.NewErrorResponse(response.ServerError, err.Error(), "").FPrint(w)
 		return
 	}
-	response.NewSuccessResponse(map[string]any{"name": name, "signature": reqData.Signature}).FPrint(w)
+	response.NewSuccessResponse(updated).FPrint(w)
 }
 
 func EditUser(ctx *context.Context, w http.ResponseWriter, req *http.Request) {

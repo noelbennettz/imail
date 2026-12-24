@@ -58,7 +58,7 @@ func HttpsStart() {
 		log.Infof("Https Server Start On %s", netutil.Address(config.Instance.ListenMode, HttpsPort))
 		httpsServer = &http.Server{
 			Addr:         netutil.Address(config.Instance.ListenMode, HttpsPort),
-			Handler:      session.Instance.LoadAndSave(mux),
+			Handler:      gzipAPI(session.Instance.LoadAndSave(mux)),
 			ReadTimeout:  time.Second * 90,
 			WriteTimeout: time.Second * 90,
 			ErrorLog:     nullLog,

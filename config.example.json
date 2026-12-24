@@ -25,6 +25,7 @@
   "domainCertificates": {},
   "defaultQuotaMB": 1024,
   "limitFailedSignins": true,
+  "apiAccessEnabled": true,
   "trashRetentionDays": 0,
   "aliases": {
     "info@example.com": ["sales", "support"]

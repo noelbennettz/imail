@@ -19,6 +19,7 @@ shortest install path; this file is the reference for everything else.
 - [Delivery and retries](#delivery-and-retries)
 - [Using the mailbox](#using-the-mailbox)
 - [Administration](#administration)
+- [MCP and API access](#mcp-and-api-access)
 - [Certificates](#certificates)
 - [Configuration reference](#configuration-reference)
 - [Docker and operations](#docker-and-operations)
@@ -55,6 +56,11 @@ shortest install path; this file is the reference for everything else.
 - **Undo send.** After *Send* the message waits ten seconds in the outbound
   queue and *Undo* deletes it. The hold is capped at 60 seconds; once a worker
   has started delivering to any recipient, the button refuses.
+- **Token-scoped MCP and REST API.** Each account can opt in (off by default)
+  and issue bearer tokens limited to chosen scopes for mailbox and profile
+  operations. The MCP endpoint and the REST dispatcher share one operation
+  layer with the web client; an administrator can hide the option and reject
+  all tokens server-wide. See [MCP and API access](#mcp-and-api-access).
 - **Seven UI languages** — English, Arabic, Spanish, French, Russian and
   Simplified Chinese (the six official languages of the United Nations) plus
   Traditional Chinese. Fonts and assets are served from the binary.
@@ -107,6 +113,11 @@ does instead.
 - **No mbox import.** A folder exports as mbox, but the import takes `.eml`
   files only: splitting an archive means guessing where one message ends, and a
   wrong guess moves messages into the wrong mailbox.
+- **No administrator API tokens and no OAuth.** A token acts on its owner's
+  mailbox and profile within the scopes chosen at creation; user management,
+  domains, certificates, rules and other server settings stay in the signed-in
+  administration console. Tokens are pasted into the client as a Bearer
+  credential; there is no OAuth consent flow or per-client callback.
 
 ## Installation
 
@@ -517,6 +528,10 @@ settings icon. The page is split into personal settings and administration.
   64 characters, so a full name fits) and a plain-text signature. The signature
   is stored as text and turned into simple HTML only when it is inserted into a
   new message, so what the box shows after a reload is what was typed.
+- **MCP / API** — opt in for this account (off by default), then create bearer
+  tokens with chosen scopes and an optional expiry. The tab disappears for
+  every user when an administrator turns the server-wide switch off. See
+  [MCP and API access](#mcp-and-api-access).
 - **Folders** — create, rename and delete the mailbox's mail folders.
 - **Rules** — conditions on From, Subject, To, Cc or Content, compared by
   equals, contains or regular expression; actions mark read, move, delete or
@@ -531,6 +546,10 @@ settings icon. The page is split into personal settings and administration.
   names are 1–20 characters, must begin with a letter or a digit, and may contain
   letters, digits, dots, underscores and hyphens; passwords are at least 8
   characters.
+- **MCP / API** — the server-wide switch for token access, on by default.
+  Turning it off hides the MCP/API tab from every user and rejects all tokens
+  at once without deleting them; turning it back on restores accounts that had
+  opted in. It is saved as `apiAccessEnabled` in `config.json`.
 - **Security** — the server-wide protection switch. "Limit failed sign-ins" is
   on by default: five failed sign-ins within fifteen minutes refuse further
   attempts from the same source address for fifteen minutes, in SMTP, IMAP, POP3
@@ -559,6 +578,64 @@ settings icon. The page is split into personal settings and administration.
 
 The administration console is intentionally small. There is no plugin or hook
 system; all state is in the configuration file and database described below.
+
+## MCP and API access
+
+A mailbox owner can connect an AI assistant or a script to their own account
+with a bearer token. The feature is off by default for each account: open
+**Settings → MCP / API**, switch it on, then create a token. The tab is visible
+only while the administrator's server-wide switch is on (the default). Turning
+that switch off (Administration → MCP / API) hides the tab for every user and
+rejects every token on the next request; existing tokens are kept, and access
+resumes when the switch is turned back on.
+
+Tokens start with `imail_`. Only their SHA-256 hash is stored; the full value is
+shown once at creation, so copy it into the client immediately. A token can be
+revoked from the same page, and optionally expires after 30, 90 or 365 days (or
+never). Revoking, disabling the account's switch, disabling the account or
+turning the server switch off takes effect on the next request. The list shows
+each token's scopes, creation time, last use and expiry, never the secret.
+
+| Scope | Allows |
+| --- | --- |
+| `account:read` | Read `get_account`: address, display name, domains, quota usage, signature. |
+| `account:write` | `update_profile`: display name and signature. |
+| `mail:read` | `list_folders`, `list_emails`, `get_email`, `get_thread`, `get_email_source`, `suggest_recipients`, `get_draft`. |
+| `mail:write` | `mark_read`, `star_email`, `move_email`, `delete_email`, `empty_trash`, `report_spam`, `save_draft`, `create_folder`, `delete_folder`. |
+| `mail:send` | `send_email` and `cancel_send` (the undo/window is still capped at 60 seconds). |
+
+Send the token as `Authorization: Bearer imail_…`. There are two surfaces over
+the same operations:
+
+- **MCP (Streamable HTTP)** at `POST /mcp`, stateless JSON-RPC 2.0. `initialize`,
+  `ping`, `tools/list` and `tools/call` are supported; `GET /mcp` returns 405
+  because no SSE stream is offered. `tools/list` only returns tools allowed by
+  the token's scopes.
+- **REST dispatcher**: `GET /api/v1/tools` returns the same filtered manifest
+  and `POST /api/v1/call` takes `{"name":"list_emails","arguments":{}}`,
+  answering `{"ok":true,"result":…}` or an HTTP error with `{"ok":false,"error":…}`.
+
+For example, with a token that has `mail:read` and `account:read`:
+
+```bash
+TOKEN='imail_…'
+curl -s https://mail.example.com/api/v1/tools \
+  -H "Authorization: Bearer $TOKEN"
+
+curl -s https://mail.example.com/api/v1/call \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"list_emails","arguments":{"keyword":"invoice","page_size":10}}'
+
+curl -s https://mail.example.com/mcp \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+The web client keeps using its signed-in session; tokens are accepted only on
+`/mcp` and `/api/v1/*`. An administrator's token still only reaches the
+owner's own mailbox operations, never the administration endpoints. Use HTTPS
+(`httpsEnabled` 0 or 1) before issuing tokens: a bearer token over plain HTTP
+is readable by anyone on the network path.
 
 ## Certificates
 
@@ -626,6 +703,7 @@ before editing it; it is written atomically with mode `0600`.
   "defaultQuotaMB": 1024,          // 0 = unlimited
   "trashRetentionDays": 0,         // 0 = keep trashed mail until deleted by hand
   "limitFailedSignins": true,      // false disables the failed sign-in limiter
+  "apiAccessEnabled": true,        // false hides MCP/API for all users and rejects tokens
   "spamFilterLevel": 0,            // 0 off; 1 SPF+DKIM fail; 2 SPF fail; 3 DKIM fail
   "aliases": {                     // full address -> accounts that receive it
     "info@example.com": ["sales", "support"]
@@ -650,6 +728,10 @@ Notes:
   the `-p` flag). Every other setting lives in `config.json`.
 - `dnsApiToken` is a secret. It is redacted from startup logs, but it remains
   in `config.json`; protect that file and never commit it.
+- `apiAccessEnabled` is the administrator's switch for MCP/API tokens, on by
+  default when the field is absent. Turning it off hides the user option and
+  rejects every token immediately without deleting any; the per-account switch
+  (`apiEnabled` on the account) is off until the owner opts in.
 - `trashRetentionDays` is checked once a day. Only messages with a recorded
   trash timestamp are removed, so mail that was already in Trash when you
   upgrade stays until you empty it. Set it only if you want trash to expire;
@@ -897,6 +979,10 @@ scope is in [SECURITY.md](SECURITY.md). The list below is what the code does.
   who reaches the port first from finishing setup, and encrypts nothing, so
   complete setup on a trusted network
   ([Setup wizard](#setup-wizard)).
+- MCP/API tokens are stored as SHA-256 hashes and only work while the server
+  switch, the account's own switch and the account itself are enabled and the
+  token is unexpired. Each request checks all of them. The plaintext token is
+  shown once; use HTTPS so it is not sent in clear text.
 - “View source” stores and displays the original MIME for messages received over
   SMTP. That can include full headers and attachments; protect the database and
   backups accordingly.

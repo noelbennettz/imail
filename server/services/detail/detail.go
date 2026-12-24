@@ -26,13 +26,17 @@ func GetEmailDetail(ctx *context.Context, id int, markRead bool) (*response.Emai
 		return nil, errors.New("Not authorized")
 	}
 
-	// Fetch the email content
-	var email response.EmailResponseData
-	_, err = db.Instance.Select("*,1 as is_read").Table("email").Where("id=?", id).Get(&email)
+	// Fetch the email content. raw_mime is the full stored source including
+	// every attachment body and is never part of the detail JSON; leaving it
+	// out avoids reading megabytes the response immediately throws away.
+	// /api/email/eml/ and the source view still read it explicitly.
+	var row models.Email
+	_, err = db.Instance.Table("email").Omit("raw_mime").Where("id=?", id).Get(&row)
 	if err != nil {
 		log.WithContext(ctx).Errorf("SQL error:%+v", err)
 		return nil, err
 	}
+	email := response.EmailResponseData{Email: row}
 
 	email.IsRead = ue.IsRead
 	email.Starred = ue.Starred

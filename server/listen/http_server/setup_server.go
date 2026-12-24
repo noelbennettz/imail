@@ -43,7 +43,7 @@ func newSetupMux(tokens *setup.SetupToken) http.Handler {
 	}
 	// Static client assets and the API paths that must stay reachable without a
 	// token: the health check and the ACME HTTP-01 challenge.
-	mux.Handle("/", http.FileServer(http.FS(fe)))
+	mux.Handle("/", newStaticServer(fe))
 	mux.HandleFunc(acmeChallengePath, controllers.AcmeChallenge)
 	mux.HandleFunc(pingPath, controllers.Ping)
 

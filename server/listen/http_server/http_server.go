@@ -10,6 +10,7 @@ import (
 	"github.com/noelbennettz/imail/config"
 	"github.com/noelbennettz/imail/controllers"
 	"github.com/noelbennettz/imail/controllers/email"
+	"github.com/noelbennettz/imail/services/api"
 	"github.com/noelbennettz/imail/session"
 	"github.com/noelbennettz/imail/utils/netutil"
 	log "github.com/sirupsen/logrus"
@@ -29,7 +30,7 @@ func router(mux *http.ServeMux) {
 	if err != nil {
 		panic(err)
 	}
-	mux.Handle("/", securityHeaders(http.FileServer(http.FS(fe))))
+	mux.Handle("/", securityHeaders(newStaticServer(fe)))
 	// Challenge requests look like /.well-known/acme-challenge/QPyMAyaWw9s5JvV1oruyqWHG7OqkHMJEHPoUz2046KM
 	mux.HandleFunc("/.well-known/", controllers.AcmeChallenge)
 	mux.HandleFunc("/api/ping", controllers.Ping)
@@ -86,6 +87,18 @@ func router(mux *http.ServeMux) {
 	mux.HandleFunc("/api/domain/ssl/records", contextIterceptor(controllers.SSLChallengeRecords))
 	mux.HandleFunc("/api/domain/ssl/upload", contextIterceptor(controllers.SSLUpload))
 	mux.HandleFunc("/api/system/restart", contextIterceptor(controllers.RestartServer))
+
+	// MCP / API: browser-session endpoints manage the switches and tokens,
+	// while the token-authenticated surface shares one operation registry.
+	mux.HandleFunc("/api/settings/api/info", contextIterceptor(controllers.ApiSettingsInfo))
+	mux.HandleFunc("/api/settings/api/enable", contextIterceptor(controllers.SetApiEnabled))
+	mux.HandleFunc("/api/settings/api/token/create", contextIterceptor(controllers.CreateApiToken))
+	mux.HandleFunc("/api/settings/api/token/delete", contextIterceptor(controllers.DeleteApiToken))
+	mux.HandleFunc("/api/admin/api/info", contextIterceptor(controllers.AdminApiSettings))
+	mux.HandleFunc("/api/admin/api/save", contextIterceptor(controllers.SaveAdminApiSettings))
+	mux.HandleFunc("/mcp", tokenInterceptor(api.ServeMCP))
+	mux.HandleFunc("/api/v1/tools", tokenInterceptor(api.ServeTools))
+	mux.HandleFunc("/api/v1/call", tokenInterceptor(api.ServeCall))
 }
 
 func securityHeaders(next http.Handler) http.Handler {
@@ -128,7 +141,7 @@ func HttpStart() {
 		log.Infof("HttpServer Start On %s", addr)
 		httpServer = &http.Server{
 			Addr:         addr,
-			Handler:      session.Instance.LoadAndSave(mux),
+			Handler:      gzipAPI(session.Instance.LoadAndSave(mux)),
 			ReadTimeout:  time.Second * 90,
 			WriteTimeout: time.Second * 90,
 		}

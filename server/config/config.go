@@ -80,10 +80,14 @@ type Config struct {
 	// against it. It is a pointer so a config.json written before the setting
 	// existed (field absent) keeps the protection on; a plain bool would read
 	// the missing field as "off".
-	LimitFailedSignins *bool             `json:"limitFailedSignins"`
-	Tables             map[string]string `json:"-"`
-	TablesInitData     map[string]string `json:"-"`
-	setupPort          int               // Port used during the setup phase
+	LimitFailedSignins *bool `json:"limitFailedSignins"`
+	// ApiAccessEnabled is the administrator's server-wide switch for MCP/API
+	// tokens. It defaults to true when the field is absent; turning it off
+	// hides the user option and rejects every token without deleting any.
+	ApiAccessEnabled *bool             `json:"apiAccessEnabled"`
+	Tables           map[string]string `json:"-"`
+	TablesInitData   map[string]string `json:"-"`
+	setupPort        int               // Port used during the setup phase
 }
 
 var ROOT_PATH = ""
@@ -261,6 +265,11 @@ func (c *Config) ApplyDefaults() {
 		c.LimitFailedSignins = &enabled
 	}
 	SetLoginLimiterEnabled(*c.LimitFailedSignins)
+	if c.ApiAccessEnabled == nil {
+		enabled := true
+		c.ApiAccessEnabled = &enabled
+	}
+	SetApiAccessEnabled(*c.ApiAccessEnabled)
 }
 
 // loginLimiterEnabled is the live value of LimitFailedSignins. The mail
@@ -271,6 +280,7 @@ var loginLimiterEnabled atomic.Bool
 
 func init() {
 	loginLimiterEnabled.Store(true)
+	apiAccessEnabled.Store(true)
 }
 
 // LoginLimiterEnabled reports whether failed sign-ins are currently limited.
@@ -283,6 +293,22 @@ func LoginLimiterEnabled() bool {
 // setting in config.json and updates Instance; this only publishes it.
 func SetLoginLimiterEnabled(enabled bool) {
 	loginLimiterEnabled.Store(enabled)
+}
+
+// apiAccessEnabled is the live value of ApiAccessEnabled, read on every token
+// request so the administrator's switch applies immediately.
+var apiAccessEnabled atomic.Bool
+
+// ApiAccessEnabled reports whether MCP/API tokens are allowed server-wide. A
+// configuration loaded without the field counts as enabled, matching the
+// switch's default.
+func ApiAccessEnabled() bool {
+	return apiAccessEnabled.Load()
+}
+
+// SetApiAccessEnabled publishes the switch; the caller persists config.json.
+func SetApiAccessEnabled(enabled bool) {
+	apiAccessEnabled.Store(enabled)
 }
 
 // TLSVersions returns the configured protocol bounds. The server only

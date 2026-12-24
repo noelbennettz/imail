@@ -107,11 +107,13 @@ func Login(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 		domains = append([]string{config.Instance.Domain}, domains...)
 
 		response.NewSuccessResponse(map[string]any{
-			"account":  user.Account,
-			"name":     user.Name,
-			"is_admin": user.IsAdmin,
-			"domain":   user.Domain,
-			"domains":  domains,
+			"account":       user.Account,
+			"name":          user.Name,
+			"is_admin":      user.IsAdmin,
+			"domain":        user.Domain,
+			"domains":       domains,
+			"api_available": config.ApiAccessEnabled(),
+			"api_enabled":   user.ApiEnabled == 1,
 		}).FPrint(w)
 	} else {
 		loginlimit.Failure(realm, source, account)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/models"
@@ -29,6 +30,38 @@ func UsedBytes(userID int) (int64, error) {
 	used, err := strconv.ParseInt(rows[0]["used"], 10, 64)
 	if err != nil {
 		return 0, err
+	}
+	return used, nil
+}
+
+// UsedBytesForUsers returns the storage of a page of accounts in one grouped
+// query. The user list calls this instead of UsedBytes per row, which issued a
+// separate SUM per mailbox on every page.
+func UsedBytesForUsers(userIDs []int) (map[int]int64, error) {
+	used := make(map[int]int64, len(userIDs))
+	if len(userIDs) == 0 {
+		return used, nil
+	}
+	type row struct {
+		UserID int   `xorm:"user_id"`
+		Used   int64 `xorm:"used"`
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(userIDs)), ",")
+	args := make([]any, 0, len(userIDs)+1)
+	args = append(args, models.DeletedStatus)
+	for _, id := range userIDs {
+		args = append(args, id)
+	}
+	rows := []row{}
+	sql := `SELECT ue.user_id AS user_id, COALESCE(SUM(e.size), 0) AS used
+		FROM user_email ue INNER JOIN email e ON e.id = ue.email_id
+		WHERE ue.status <> ? AND ue.user_id IN (` + placeholders + `)
+		GROUP BY ue.user_id`
+	if err := db.Instance.SQL(sql, args...).Find(&rows); err != nil {
+		return used, err
+	}
+	for _, item := range rows {
+		used[item.UserID] = item.Used
 	}
 	return used, nil
 }
