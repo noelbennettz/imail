@@ -524,7 +524,10 @@ func detailError(err error) error {
 	if err == nil {
 		return nil
 	}
-	if err.Error() == "Not authorized" || err.Error() == "not authorized" {
+	// detail wraps its ownership failure with the project's stack-trace error
+	// type, so the message carries a location suffix.
+	message := err.Error()
+	if strings.HasPrefix(message, "Not authorized") || strings.HasPrefix(message, "not authorized") {
 		return opError(http.StatusForbidden, "not your message")
 	}
 	return err

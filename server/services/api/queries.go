@@ -168,7 +168,7 @@ func AccountInfo(ctx *context.Context) (map[string]any, error) {
 	return map[string]any{
 		"account":       ctx.UserAccount,
 		"name":          ctx.UserName,
-		"is_admin":      ctx.IsAdmin,
+		"is_admin":      self.IsAdmin == 1,
 		"domains":       domains,
 		"domain":        ctx.UserDomain,
 		"quota":         self.Quota,

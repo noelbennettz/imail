@@ -3,7 +3,6 @@ package http_server
 import (
 	"errors"
 	"flag"
-	"io/fs"
 	"net"
 	"net/http"
 	"os"
@@ -37,13 +36,9 @@ var setupServer *http.Server
 // SetupStart so tests can exercise it without binding a port.
 func newSetupMux(tokens *setup.SetupToken) http.Handler {
 	mux := http.NewServeMux()
-	fe, err := fs.Sub(local, "dist")
-	if err != nil {
-		panic(err)
-	}
 	// Static client assets and the API paths that must stay reachable without a
 	// token: the health check and the ACME HTTP-01 challenge.
-	mux.Handle("/", newStaticServer(fe))
+	mux.Handle("/", embeddedStatic())
 	mux.HandleFunc(acmeChallengePath, controllers.AcmeChallenge)
 	mux.HandleFunc(pingPath, controllers.Ping)
 

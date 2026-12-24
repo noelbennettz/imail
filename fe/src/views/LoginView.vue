@@ -9,7 +9,6 @@
           </svg>
         </span>
         <span class="brand-name">iMail</span>
-        <span class="pill">mail server</span>
       </div>
 
       <div class="show-main">
@@ -28,19 +27,11 @@
             <circle class="node" cx="364" cy="116" r="4.5"/>
           </svg>
         </div>
-        <h1>Mail</h1>
       </div>
     </aside>
 
     <main class="login-panel">
       <section class="login-card">
-        <div class="tile" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none" focusable="false">
-            <rect x="4" y="7" width="24" height="18" rx="4" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M5.5 10.5L16 17.5L26.5 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-
         <h2>{{ lang.login }}</h2>
         <p class="subtitle">{{ lang.login_subtitle }}</p>
 
@@ -180,27 +171,17 @@ const onSubmit = () => {
   letter-spacing: -0.01em;
 }
 
-.pill {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  color: rgba(255, 255, 255, 0.86);
-}
-
 .show-main {
-  margin: auto 0;
+  margin: auto;
   display: flex;
-  flex-direction: column;
-  gap: 20px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   min-width: 0;
 }
 
 .mark {
-  width: min(60%, 420px);
+  width: min(64%, 460px);
   color: #fff;
   opacity: 0.5;
 }
@@ -236,15 +217,6 @@ const onSubmit = () => {
   fill: currentColor;
 }
 
-.show-main h1 {
-  margin: 0;
-  font-size: clamp(64px, 8.5vw, 112px);
-  line-height: 0.95;
-  font-weight: 650;
-  letter-spacing: -0.05em;
-  color: #fff;
-}
-
 .login-panel {
   display: flex;
   align-items: center;
@@ -263,23 +235,6 @@ const onSubmit = () => {
   border: 1px solid var(--pm-border-color);
   border-radius: 24px;
   box-shadow: var(--pm-shadow-lg);
-}
-
-.tile {
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 22px;
-  border-radius: 16px;
-  background: linear-gradient(145deg, #0f6ddf 0%, #3f8ef7 55%, #9ec9ff 100%);
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(15, 109, 223, 0.24);
-}
-
-.tile svg {
-  width: 30px;
-  height: 30px;
 }
 
 .login-card h2 {
@@ -375,12 +330,6 @@ const onSubmit = () => {
     display: none;
   }
 
-  /* The fixed language/theme controls sit at the top right; the compact
-     brand has to leave that corner free. */
-  .pill {
-    display: none;
-  }
-
   .login-panel {
     align-items: flex-start;
     padding: 28px 16px 48px;
@@ -399,13 +348,6 @@ const onSubmit = () => {
   .login-card {
     padding: 26px 20px 22px;
     border-radius: 20px;
-  }
-
-  .tile {
-    width: 50px;
-    height: 50px;
-    border-radius: 14px;
-    margin-bottom: 18px;
   }
 
   .login-card h2 {

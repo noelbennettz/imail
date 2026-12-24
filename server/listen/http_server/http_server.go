@@ -2,7 +2,6 @@ package http_server
 
 import (
 	"errors"
-	"io/fs"
 	"net"
 	"net/http"
 	"time"
@@ -26,11 +25,7 @@ func HttpStop() {
 }
 
 func router(mux *http.ServeMux) {
-	fe, err := fs.Sub(local, "dist")
-	if err != nil {
-		panic(err)
-	}
-	mux.Handle("/", securityHeaders(newStaticServer(fe)))
+	mux.Handle("/", securityHeaders(embeddedStatic()))
 	// Challenge requests look like /.well-known/acme-challenge/QPyMAyaWw9s5JvV1oruyqWHG7OqkHMJEHPoUz2046KM
 	mux.HandleFunc("/.well-known/", controllers.AcmeChallenge)
 	mux.HandleFunc("/api/ping", controllers.Ping)

@@ -35,6 +35,40 @@ func newStaticServer(fsys fs.FS) *staticServer {
 	return &staticServer{fsys: fsys, files: make(map[string]*staticFile)}
 }
 
+var (
+	sharedStaticOnce sync.Once
+	sharedStatic     *staticServer
+)
+
+// embeddedStatic returns the one cache shared by the normal server, the HTTPS
+// listener and the setup wizard. The cache is filled in the background at
+// startup so the first request for a large chunk does not pay for its gzip
+// compression on the request path.
+func embeddedStatic() *staticServer {
+	sharedStaticOnce.Do(func() {
+		fe, err := fs.Sub(local, "dist")
+		if err != nil {
+			panic(err)
+		}
+		sharedStatic = newStaticServer(fe)
+		go sharedStatic.warm()
+	})
+	return sharedStatic
+}
+
+func (s *staticServer) warm() {
+	names := make([]string, 0, 64)
+	_ = fs.WalkDir(s.fsys, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() {
+			names = append(names, name)
+		}
+		return nil
+	})
+	for _, name := range names {
+		_, _ = s.load(name)
+	}
+}
+
 func isCompressibleType(contentType string) bool {
 	base := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
 	switch {

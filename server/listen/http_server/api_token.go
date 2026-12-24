@@ -53,7 +53,11 @@ func tokenInterceptor(next tokenHandler) http.HandlerFunc {
 		c.UserAccount = user.Account
 		c.UserName = user.Name
 		c.UserDomain = user.Domain
-		c.IsAdmin = user.IsAdmin == 1
+		// A token is always scoped to its owner's own mailbox and profile, even
+		// when that account is an administrator. Keeping IsAdmin false closes
+		// the admin bypass in message detail/source and the cross-domain
+		// sender rules; administration stays in the signed-in console.
+		c.IsAdmin = false
 		c.Lang = r.Header.Get("Lang")
 		if c.Lang == "" {
 			c.Lang = "en"

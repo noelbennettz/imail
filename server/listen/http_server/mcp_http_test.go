@@ -152,3 +152,59 @@ func TestMCPAndTokenRoutesEndToEnd(t *testing.T) {
 }
 
 var _ = json.Marshal
+
+func TestAdminTokenStaysOwnerScoped(t *testing.T) {
+	f := newAuthFixture(t)
+	if err := f.db.Sync2(&models.ApiToken{}, &models.Group{}, &models.MailboxState{}, &models.SenderList{}, &models.EmailQueue{}); err != nil {
+		t.Fatal(err)
+	}
+	oldConfig := config.Instance
+	enabled := true
+	config.Instance = &config.Config{
+		Domain: "example.com", Domains: []string{"example.com"}, WebDomain: "example.com",
+		ApiAccessEnabled: &enabled,
+	}
+	config.SetApiAccessEnabled(true)
+	t.Cleanup(func() {
+		config.Instance = oldConfig
+		config.SetApiAccessEnabled(true)
+	})
+
+	// An administrator's own mailbox: roles still apply to the account info,
+	// but the token cannot use the admin bypass to read another mailbox.
+	admin := f.login(t, "admin", "initial-password")
+	if got := f.call(t, admin, "/api/settings/api/enable", map[string]any{"enabled": true}); got.ErrorNo != 0 {
+		t.Fatalf("enable admin: %+v", got)
+	}
+	created := f.call(t, admin, "/api/settings/api/token/create", map[string]any{
+		"name": "admin-cli", "scopes": []string{"account:read", "mail:read"},
+	})
+	if created.ErrorNo != 0 {
+		t.Fatalf("create admin token: %+v", created)
+	}
+	token := created.Data.(map[string]any)["token"].(string)
+
+	email := &models.Email{Subject: "Member private", FromName: "S", FromAddress: "s@example.org", To: "[]"}
+	if _, err := f.db.Insert(email); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Insert(&models.UserEmail{UserID: f.member.ID, EmailID: email.Id}); err != nil {
+		t.Fatal(err)
+	}
+
+	response, body := bearerRequest(t, http.MethodPost, f.server.URL+"/api/v1/call", token,
+		`{"name":"get_email","arguments":{"id":`+jsonNumberForTest(email.Id)+`}}`)
+	if response.StatusCode != http.StatusForbidden || !strings.Contains(body, `"ok":false`) {
+		t.Fatalf("admin token read another mailbox: %d %s", response.StatusCode, body)
+	}
+	response, body = bearerRequest(t, http.MethodPost, f.server.URL+"/api/v1/call", token,
+		`{"name":"get_account","arguments":{}}`)
+	if response.StatusCode != http.StatusOK || !strings.Contains(body, `"is_admin":true`) {
+		t.Fatalf("admin account info = %d %s", response.StatusCode, body)
+	}
+}
+
+func jsonNumberForTest(v int) string {
+	data, _ := json.Marshal(v)
+	return string(data)
+}

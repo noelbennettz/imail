@@ -40,6 +40,9 @@ much easier to act on, and therefore usually fixed sooner.
   authentication they share with the web interface.
 - The web mailbox and the administration console, including session handling,
   access control, attachment handling and the stored-mailbox views.
+- The MCP and REST API surface (`/mcp`, `/api/v1/*`), including bearer token
+  authentication, scope and account isolation, token storage and the
+  server-wide access switch.
 - The setup wizard: unauthenticated exposure of its endpoints, the one-time
   setup token, and what it lets an unauthenticated visitor reach.
 - The TLS and ACME flows: certificate issuance, the HTTP-01 challenge endpoint,

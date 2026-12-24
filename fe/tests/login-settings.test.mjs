@@ -119,6 +119,14 @@ test('the login page uses the split layout and still calls /api/login', async (t
   assert.match(layout.subtitle, /Sign in/)
   assert.equal(layout.source, 'https://github.com/noelbennettz/imail')
   assert.ok(layout.overflow <= 1, `desktop horizontal overflow ${layout.overflow}px`)
+  const removed = await page.evaluate(() => ({
+    heading: document.querySelector('.show-main h1'),
+    pill: document.querySelector('.pill'),
+    tile: document.querySelector('.login-card .tile'),
+  }))
+  assert.equal(removed.heading, null, 'the large Mail heading should be gone')
+  assert.equal(removed.pill, null, 'the Mail server pill should be gone')
+  assert.equal(removed.tile, null, 'the card envelope tile should be gone')
 
   await page.type('.auth-form input[autocomplete="username"]', 'neo@example.com')
   await page.type('.auth-form input[autocomplete="current-password"]', 'secret123')

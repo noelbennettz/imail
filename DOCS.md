@@ -632,8 +632,9 @@ curl -s https://mail.example.com/mcp \
 ```
 
 The web client keeps using its signed-in session; tokens are accepted only on
-`/mcp` and `/api/v1/*`. An administrator's token still only reaches the
-owner's own mailbox operations, never the administration endpoints. Use HTTPS
+`/mcp` and `/api/v1/*`. A token is always scoped to its owner's own mailbox and
+profile, even when that account is an administrator: administration endpoints
+and other mailboxes are out of reach through a token. Use HTTPS
 (`httpsEnabled` 0 or 1) before issuing tokens: a bearer token over plain HTTP
 is readable by anyone on the network path.
 

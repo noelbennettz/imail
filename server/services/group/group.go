@@ -514,12 +514,6 @@ func UnreadForTag(ctx *context.Context, tag dto.SearchTag) int {
 	return count
 }
 
-type unreadTotals struct {
-	Inbox   int64 `xorm:"inbox"`
-	Junk    int64 `xorm:"junk"`
-	Starred int64 `xorm:"starred"`
-}
-
 type groupUnread struct {
 	GroupId int   `xorm:"group_id"`
 	Count   int64 `xorm:"count"`
@@ -541,34 +535,56 @@ func unreadByGroup(ctx *context.Context) map[int]int {
 	return out
 }
 
-// UnreadForTags computes the badges of every sidebar entry in one pass: one
-// aggregate for Inbox, Junk and Starred, one grouped count for custom folders.
-// Per-tag queries made /api/group cost one SELECT per folder on every poll.
+// UnreadForTags computes the badges of every sidebar entry in one call. Each
+// needed category is one indexed COUNT query (the three indexes cover all
+// four predicates), and custom folders are one grouped query. A single CASE
+// aggregate over the mailbox was simpler but forced a full scan of every
+// one of the user's rows on every /api/group poll.
 func UnreadForTags(ctx *context.Context, tags []dto.SearchTag) []int {
 	counts := make([]int, len(tags))
 	if len(tags) == 0 {
 		return counts
 	}
-	var totals unreadTotals
-	if _, err := db.Instance.SQL(`SELECT
-		COALESCE(SUM(CASE WHEN status = 0 AND (group_id = 0 OR group_id = ?) AND is_read = 0 THEN 1 ELSE 0 END), 0) AS inbox,
-		COALESCE(SUM(CASE WHEN ((status = 5 AND group_id = 0) OR group_id = ?) AND is_read = 0 THEN 1 ELSE 0 END), 0) AS junk,
-		COALESCE(SUM(CASE WHEN starred = 1 AND is_read = 0 AND status <> ? THEN 1 ELSE 0 END), 0) AS starred
-		FROM user_email WHERE user_id = ?`,
-		models.INBOX, models.Junk, consts.EmailStatusDel, ctx.UserID).Get(&totals); err != nil {
-		log.WithContext(ctx).Errorf("SQL Error:%v", err)
+	var needInbox, needJunk, needStarred, needCustom bool
+	for _, tag := range tags {
+		switch {
+		case tag.GroupId > 0:
+			needCustom = true
+		case tag.Type == 0 && tag.Status == -1: // INBOX
+			needInbox = true
+		case tag.Status == 5: // Junk
+			needJunk = true
+		case tag.Starred == 1: // Starred, across every folder
+			needStarred = true
+		}
 	}
-	custom := unreadByGroup(ctx)
+	var inbox, junk, starred int
+	if needInbox {
+		db.Instance.Table("user_email").Select("count(1)").
+			Where("user_id=? and status=0 and (group_id=0 or group_id=?) and is_read=0", ctx.UserID, models.INBOX).Get(&inbox)
+	}
+	if needJunk {
+		db.Instance.Table("user_email").Select("count(1)").
+			Where("user_id=? and ((status=5 and group_id=0) or group_id=?) and is_read=0", ctx.UserID, models.Junk).Get(&junk)
+	}
+	if needStarred {
+		db.Instance.Table("user_email").Select("count(1)").
+			Where("user_id=? and starred=1 and is_read=0 and status<>?", ctx.UserID, consts.EmailStatusDel).Get(&starred)
+	}
+	var custom map[int]int
+	if needCustom {
+		custom = unreadByGroup(ctx)
+	}
 	for i, tag := range tags {
 		switch {
 		case tag.GroupId > 0:
 			counts[i] = custom[tag.GroupId]
 		case tag.Type == 0 && tag.Status == -1: // INBOX
-			counts[i] = int(totals.Inbox)
+			counts[i] = inbox
 		case tag.Status == 5: // Junk
-			counts[i] = int(totals.Junk)
+			counts[i] = junk
 		case tag.Starred == 1: // Starred, across every folder
-			counts[i] = int(totals.Starred)
+			counts[i] = starred
 		}
 	}
 	return counts

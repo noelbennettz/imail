@@ -62,15 +62,20 @@ func genSQL(ctx *context.Context, count bool, tagInfo dto.SearchTag, keyword str
 	sqlParams := []any{ctx.UserID}
 	sql := "select "
 
+	// Start from the owner's relation rows: every WHERE clause below pins
+	// ue.user_id, so the old email LEFT JOIN user_email was an inner join with
+	// the smaller table on the wrong side. Driving the query through
+	// user_email lets idx_eid (user_id, email_id) serve both the folder filter
+	// and the newest-first order without a temporary sort.
 	if count {
-		sql += `count(1) from email e left join user_email ue on e.id=ue.email_id where ue.user_id = ? `
+		sql += `count(1) from user_email ue inner join email e on e.id=ue.email_id where ue.user_id = ? `
 	} else if pop3List {
-		sql += `e.id,e.size from email e left join user_email ue on e.id=ue.email_id where ue.user_id = ? `
+		sql += `e.id,e.size from user_email ue inner join email e on e.id=ue.email_id where ue.user_id = ? `
 	} else {
 		// Do not select raw_mime or other large columns for list rows.
 		sql += `e.id,e.type,e.subject,e.from_name,e.from_address,` + "e." + quoteIdentifier("to") + `,e.sender,e.text,e.size,
 			e.spf_check,e.dkim_check,e.error,e.send_date,e.create_time,e.status,ue.is_read,ue.starred
-			from email e left join user_email ue on e.id=ue.email_id where ue.user_id = ? `
+			from user_email ue inner join email e on e.id=ue.email_id where ue.user_id = ? `
 	}
 
 	// A starred view and a global search both span every folder, so neither may
@@ -172,7 +177,9 @@ func genSQL(ctx *context.Context, count bool, tagInfo dto.SearchTag, keyword str
 		offset = 0
 	}
 
-	sql += " order by e.id desc"
+	// e.id and ue.email_id are the join key, so ordering by the relation's
+	// indexed email_id is the same newest-first order without a sort step.
+	sql += " order by ue.email_id desc"
 	sql += fmt.Sprintf(" LIMIT %d OFFSET %d ", limit, offset)
 
 	return sql, sqlParams
