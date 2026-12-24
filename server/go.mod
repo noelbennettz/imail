@@ -20,7 +20,7 @@ require (
 	github.com/mileusna/spf v0.9.5
 	github.com/sirupsen/logrus v1.9.3
 	github.com/spf13/cast v1.7.1
-	golang.org/x/crypto v0.51.0
+	golang.org/x/crypto v0.52.0
 	modernc.org/sqlite v1.46.1
 	xorm.io/builder v0.3.13
 	xorm.io/xorm v1.3.9
