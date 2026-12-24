@@ -83,3 +83,33 @@ func TestForwardToLocalUserRejectsSelfLoop(t *testing.T) {
 		t.Fatalf("expected self-loop error, got %v", err)
 	}
 }
+
+// A local forward must land in the mailbox the address names, not a same-named
+// account bound to another domain.
+func TestForwardToLocalUserRejectsOtherDomainBinding(t *testing.T) {
+	oldConfig := config.Instance
+	oldDB := db.Instance
+	defer func() {
+		config.Instance = oldConfig
+		db.Instance = oldDB
+	}()
+	config.Instance = &config.Config{Domain: "example.com", Domains: []string{"example.com", "other.example"}}
+	engine, err := xorm.NewEngine("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer engine.Close()
+	db.Instance = engine
+	if err := engine.Sync2(&models.User{}, &models.UserEmail{}); err != nil {
+		t.Fatal(err)
+	}
+	sender := &models.User{ID: 1, Account: "sender", Domain: "example.com"}
+	recipient := &models.User{ID: 2, Account: "recipient", Domain: "other.example"}
+	if _, err := engine.Insert(sender, recipient); err != nil {
+		t.Fatal(err)
+	}
+	err = doForward(&context.Context{}, &parsemail.Email{MessageId: 123}, "recipient@example.com", sender, nil)
+	if err == nil {
+		t.Fatal("forward crossed the recipient's domain binding")
+	}
+}

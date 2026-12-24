@@ -145,7 +145,21 @@ func TestSessionPasswordChangeRevokesAllLogins(t *testing.T) {
 	f := newAuthFixture(t)
 	first := f.login(t, "member", "initial-password")
 	second := f.login(t, "member", "initial-password")
-	result := f.call(t, first, "/api/settings/modify_password", map[string]any{"password": "new-password"})
+	wrong := f.call(t, first, "/api/settings/modify_password", map[string]any{
+		"old_password": "not-the-password",
+		"password":     "new-password",
+	})
+	if wrong.ErrorNo == 0 {
+		t.Fatal("password was changed without the current password")
+	}
+	missing := f.call(t, first, "/api/settings/modify_password", map[string]any{"password": "new-password"})
+	if missing.ErrorNo == 0 {
+		t.Fatal("password was changed without old_password")
+	}
+	result := f.call(t, first, "/api/settings/modify_password", map[string]any{
+		"old_password": "initial-password",
+		"password":     "new-password",
+	})
 	if result.ErrorNo != 0 {
 		t.Fatalf("change password: %+v", result)
 	}

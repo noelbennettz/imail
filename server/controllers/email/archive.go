@@ -124,6 +124,16 @@ func ImportMessage(ctx *context.Context, w http.ResponseWriter, req *http.Reques
 	if groupID < 0 {
 		groupID = 0
 	}
+	if groupID > 0 {
+		if _, isDefault := models.GroupCodeToName[groupID]; !isDefault {
+			var folder models.Group
+			found, folderErr := db.Instance.Where("id=? and user_id=?", groupID, ctx.UserID).Get(&folder)
+			if folderErr != nil || !found {
+				response.NewErrorResponse(response.ParamsError, "folder not found", "").FPrint(w)
+				return
+			}
+		}
+	}
 	// 30 MiB: a little over the composer's attachment ceiling, so a message that
 	// could be sent can also be imported.
 	if err := req.ParseMultipartForm(30 << 20); err != nil {

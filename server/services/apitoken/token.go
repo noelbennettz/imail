@@ -175,8 +175,8 @@ func Create(userID int, name string, scopes []string, expiresInDays int) (TokenV
 	if err != nil {
 		return TokenView{}, "", err
 	}
-	if !found || user.Disabled != 0 {
-		return TokenView{}, "", fmt.Errorf("%w: account is not active", ErrDenied)
+	if !found || user.Disabled != 0 || user.ApiEnabled != 1 {
+		return TokenView{}, "", fmt.Errorf("%w: account is not active or API access is off", ErrDenied)
 	}
 	count, err := db.Instance.Where("user_id = ?", userID).Count(&models.ApiToken{})
 	if err != nil {

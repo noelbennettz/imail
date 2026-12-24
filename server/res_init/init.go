@@ -18,7 +18,6 @@ import (
 	"github.com/noelbennettz/imail/services/setup/ssl"
 	"github.com/noelbennettz/imail/session"
 	"github.com/noelbennettz/imail/signal"
-	"github.com/noelbennettz/imail/utils/file"
 	"github.com/noelbennettz/imail/utils/netutil"
 	log "github.com/sirupsen/logrus"
 	// Added: HTTP readiness probe
@@ -99,24 +98,14 @@ func Init(serverVersion string) {
 }
 
 func dirInit() {
-	if !file.PathExist("./config") {
-		err := os.MkdirAll("./config", 0o744)
-		if err != nil {
+	for _, dir := range []string{"./config", "./config/dkim", "./config/ssl"} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
 			panic(err)
 		}
-	}
-
-	if !file.PathExist("./config/dkim") {
-		err := os.MkdirAll("./config/dkim", 0o744)
-		if err != nil {
-			panic(err)
-		}
-	}
-
-	if !file.PathExist("./config/ssl") {
-		err := os.MkdirAll("./config/ssl", 0o744)
-		if err != nil {
-			panic(err)
+		// Pre-existing directories may have had group/other access; these hold
+		// the database, DKIM and TLS private material.
+		if err := os.Chmod(dir, 0o700); err != nil {
+			log.Warnf("Could not tighten %s permissions: %v", dir, err)
 		}
 	}
 }

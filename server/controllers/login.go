@@ -61,6 +61,10 @@ func Login(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 		response.NewErrorResponse(response.ParamsError, i18n.GetText(ctx.Lang, "aperror"), "").FPrint(w)
 		return
 	}
+	if requestedDomain != "" && !array.InArray(requestedDomain, config.Instance.Domains) {
+		response.NewErrorResponse(response.ParamsError, i18n.GetText(ctx.Lang, "aperror"), "").FPrint(w)
+		return
+	}
 
 	_, err = db.Instance.Where("account =? and disabled=0", account).Get(&user)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -92,6 +96,10 @@ func Login(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 				log.WithContext(ctx).Errorf("upgrade password hash: %v", updateErr)
 			}
 		}
+	} else {
+		// Same work for an unknown or disabled account, so timing does not
+		// tell an attacker which account names exist.
+		password.VerifyDummy(reqData.Password)
 	}
 
 	if user.ID != 0 {
@@ -134,9 +142,26 @@ func loginSource(req *http.Request) string {
 	host = strings.Trim(host, "[]")
 	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
 		if forwarded := req.Header.Get("X-Forwarded-For"); forwarded != "" {
-			first := strings.TrimSpace(strings.Split(forwarded, ",")[0])
-			if client := net.ParseIP(strings.Trim(first, "[]")); client != nil {
-				return client.String()
+			// The rightmost entries are the ones appended by the trusted local
+			// proxy; a client can put anything to the left. Walk from the right
+			// and skip loopback hops of chained local proxies.
+			parts := strings.Split(forwarded, ",")
+			fallback := ""
+			for i := len(parts) - 1; i >= 0; i-- {
+				candidate := strings.Trim(strings.TrimSpace(parts[i]), "[]")
+				client := net.ParseIP(candidate)
+				if client == nil {
+					continue
+				}
+				if fallback == "" {
+					fallback = client.String()
+				}
+				if !client.IsLoopback() {
+					return client.String()
+				}
+			}
+			if fallback != "" {
+				return fallback
 			}
 		}
 	}
@@ -144,6 +169,10 @@ func loginSource(req *http.Request) string {
 }
 
 func Logout(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodPost {
+		response.NewErrorResponse(response.ParamsError, "use POST", "").FPrint(w)
+		return
+	}
 	if err := session.Instance.Destroy(ctx.Context); err != nil {
 		response.NewErrorResponse(response.ServerError, i18n.GetText(ctx.Lang, "unknowError"), "").FPrint(w)
 		return

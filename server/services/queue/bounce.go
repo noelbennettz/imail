@@ -52,7 +52,7 @@ func insertBounce(session *xorm.Session, entry *models.EmailQueue, reason string
 	if err != nil {
 		return err
 	}
-	if !found {
+	if !found || (user.Domain != "" && !strings.EqualFold(user.Domain, domain)) {
 		return nil
 	}
 
@@ -122,7 +122,7 @@ func splitAddress(address string) (account, domain string) {
 // message/delivery-status part. It is deliberately small: one failed recipient,
 // the reporting host and the remote reason.
 func buildDSN(now time.Time, reportingHost, envelopeFrom, recipient, reason string) string {
-	reason = strings.TrimSpace(reason)
+	reason = strings.Join(strings.Fields(strings.TrimSpace(reason)), " ")
 	if reason == "" {
 		reason = "delivery failed"
 	}

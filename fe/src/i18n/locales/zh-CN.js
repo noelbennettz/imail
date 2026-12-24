@@ -133,6 +133,7 @@ export default {
   "err_domain_empty": "SMTP域名和Web域名不能为空!",
   "modify_pwd_desc": "修改您的账户密码以确保安全。",
   "enter_new_pwd": "输入新密码",
+  "current_pwd": "当前密码",
   "confirm_new_pwd": "确认新密码",
   "logout_desc": "退出此设备上的账户。",
   "email_folders": "邮件文件夹",

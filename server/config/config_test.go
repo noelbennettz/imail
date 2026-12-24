@@ -104,3 +104,29 @@ func TestApplyDefaultsKeepsFailedSigninLimitOn(t *testing.T) {
 	enabledConfig := Config{LimitFailedSignins: &enabled}
 	enabledConfig.ApplyDefaults()
 }
+
+func TestRedactedRemovesSecrets(t *testing.T) {
+	cfg := &Config{
+		DbType:             DBTypeMySQL,
+		DbDSN:              "user:secret@tcp(db:3306)/imail",
+		DNSApiToken:        "dns-secret",
+		DomainCertificates: map[string]DomainCertificate{"example.com": {Mode: "dns-cloudflare", Token: "cf-secret"}},
+	}
+	red := cfg.Redacted()
+	if red.DbDSN != "[redacted]" {
+		t.Fatalf("DbDSN = %q, want redacted", red.DbDSN)
+	}
+	if red.DNSApiToken != "" {
+		t.Fatalf("DNSApiToken = %q, want empty", red.DNSApiToken)
+	}
+	if token := red.DomainCertificates["example.com"].Token; token != "" {
+		t.Fatalf("certificate token = %q, want empty", token)
+	}
+	if cfg.DbDSN == red.DbDSN {
+		t.Fatal("original config was mutated")
+	}
+	sqlite := (&Config{DbType: DBTypeSQLite, DbDSN: "/data/imail.db"}).Redacted()
+	if sqlite.DbDSN != "/data/imail.db" {
+		t.Fatalf("sqlite path = %q, want kept", sqlite.DbDSN)
+	}
+}

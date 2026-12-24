@@ -12,6 +12,7 @@ import (
 	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/models"
 	"github.com/noelbennettz/imail/services/loginlimit"
+	"github.com/noelbennettz/imail/utils/array"
 	"github.com/noelbennettz/imail/utils/context"
 	"github.com/noelbennettz/imail/utils/id"
 	"github.com/noelbennettz/imail/utils/password"
@@ -68,6 +69,7 @@ func (s *Session) Auth(mech string) (sasl.Server, error) {
 }
 
 func (s *Session) AuthPlain(username, pwd string) error {
+	username = strings.TrimSpace(username)
 	log.WithContext(s.Ctx).Debugf("SMTP authentication attempt for %q", username)
 
 	s.User = username
@@ -79,11 +81,14 @@ func (s *Session) AuthPlain(username, pwd string) error {
 	infos := strings.Split(username, "@")
 	if len(infos) > 1 {
 		account = infos[0]
-		requestedDomain = strings.ToLower(infos[1])
+		requestedDomain = strings.ToLower(strings.TrimSpace(infos[1]))
 	}
 
 	if requestedDomain == "" && len(config.Instance.Domains) > 1 {
 		return errors.New("specify the mailbox domain with @")
+	}
+	if requestedDomain != "" && !array.InArray(requestedDomain, config.Instance.Domains) {
+		return errors.New("password error")
 	}
 
 	// A blocked source or account gets the same reply as a wrong password,
@@ -107,6 +112,8 @@ func (s *Session) AuthPlain(username, pwd string) error {
 		} else if needsRehash {
 			_, _ = db.Instance.Table(&models.User{}).ID(user.ID).Cols("password").Update(map[string]interface{}{"password": password.Encode(pwd)})
 		}
+	} else {
+		password.VerifyDummy(pwd)
 	}
 
 	if user.ID > 0 {

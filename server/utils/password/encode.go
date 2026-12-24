@@ -57,7 +57,21 @@ func Verify(password, stored string) (bool, bool) {
 	return verify(password, stored)
 }
 
+// dummyHash is a real PBKDF2 hash of a value no one knows. Verifying a
+// missing account's attempt against it takes the same work as verifying an
+// existing account, so response timing does not reveal which accounts exist.
+var dummyHash = Encode("imail-timing-equalisation-not-a-password")
+
+// VerifyDummy performs the same password work as Verify for an account that
+// does not exist or is disabled, without ever accepting the attempt.
+func VerifyDummy(password string) {
+	Verify(password, dummyHash)
+}
+
 func verify(password, stored string) (bool, bool) {
+	if len(password) > 1024 || len(stored) > 512 {
+		return false, false
+	}
 	if strings.HasPrefix(stored, pbkdf2Prefix+"$") {
 		parts := strings.Split(stored, "$")
 		if len(parts) != 4 {

@@ -12,7 +12,6 @@ import (
 
 	"github.com/emersion/go-msgauth/dkim"
 	"github.com/noelbennettz/imail/config"
-	"github.com/noelbennettz/imail/utils/consts"
 	"github.com/noelbennettz/imail/utils/context"
 	log "github.com/sirupsen/logrus"
 	"golang.org/x/crypto/ed25519"
@@ -95,9 +94,6 @@ func Check(ctx *context.Context, mail io.Reader) bool {
 	}
 
 	for _, v := range verifications {
-		if v.Domain == consts.TEST_DOMAIN {
-			return true
-		}
 		if v.Err == nil {
 			log.Println("Valid signature for:", v.Domain)
 		} else {

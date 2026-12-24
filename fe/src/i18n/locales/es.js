@@ -133,6 +133,7 @@ export default {
   "err_domain_empty": "¡El dominio SMTP y el dominio web no pueden estar vacíos!",
   "modify_pwd_desc": "Actualiza la contraseña de tu cuenta para mantenerla segura.",
   "enter_new_pwd": "Introduce la nueva contraseña",
+  "current_pwd": "Contraseña actual",
   "confirm_new_pwd": "Confirma la nueva contraseña",
   "logout_desc": "Cierra la sesión de tu cuenta en este dispositivo.",
   "email_folders": "Carpetas de correo",

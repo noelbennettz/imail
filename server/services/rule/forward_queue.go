@@ -3,6 +3,7 @@ package rule
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/noelbennettz/imail/config"
@@ -28,7 +29,11 @@ func enqueueForward(ctx *context.Context, email *parsemail.Email, data []byte, f
 	if err != nil {
 		return err
 	}
-	from := user.Account + "@" + config.Instance.Domains[0]
+	domain := strings.TrimSpace(user.Domain)
+	if domain == "" || !isLocalDomain(domain) {
+		domain = config.Instance.Domains[0]
+	}
+	from := user.Account + "@" + domain
 	now := time.Now()
 	modelEmail := models.Email{
 		Type:         consts.EmailTypeSend,

@@ -36,12 +36,16 @@
 
     <div class="settings-body">
       <el-form :model="ruleForm" :rules="rules" status-icon label-position="top" class="settings-form">
+        <el-form-item :label="lang.current_pwd" prop="current_pwd">
+          <el-input type="password" v-model="ruleForm.current_pwd" :placeholder="lang.current_pwd" show-password autocomplete="current-password" class="premium-input"/>
+        </el-form-item>
+
         <el-form-item :label="lang.modify_pwd" prop="new_pwd">
-          <el-input type="password" v-model="ruleForm.new_pwd" :placeholder="lang.enter_new_pwd" show-password class="premium-input"/>
+          <el-input type="password" v-model="ruleForm.new_pwd" :placeholder="lang.enter_new_pwd" show-password autocomplete="new-password" class="premium-input"/>
         </el-form-item>
 
         <el-form-item :label="lang.enter_again" prop="new_pwd2">
-          <el-input type="password" v-model="ruleForm.new_pwd2" :placeholder="lang.confirm_new_pwd" show-password class="premium-input"/>
+          <el-input type="password" v-model="ruleForm.new_pwd2" :placeholder="lang.confirm_new_pwd" show-password autocomplete="new-password" class="premium-input"/>
         </el-form-item>
 
         <div class="form-actions">
@@ -86,6 +90,7 @@ const accountEmail = computed(() => {
 })
 
 const ruleForm = reactive({
+  current_pwd: "",
   new_pwd: "",
   new_pwd2: ""
 })
@@ -119,6 +124,7 @@ const saveProfile = () => {
 }
 
 const rules = reactive({
+  current_pwd: [{required: true, message: lang.err_required_pwd, trigger: 'blur'},],
   new_pwd: [{required: true, message: lang.err_required_pwd, trigger: 'blur'},],
   new_pwd2: [{required: true, message: lang.err_required_pwd, trigger: 'blur'},],
 })
@@ -142,7 +148,10 @@ const signOutEverywhere = function () {
 }
 
 const submit = function () {
-  if (ruleForm.new_pwd === "") return;
+  if (ruleForm.current_pwd === "" || ruleForm.new_pwd === "") {
+    ElNotification({title: lang.fail, message: lang.err_required_pwd, type: 'error'})
+    return;
+  }
   if (ruleForm.new_pwd !== ruleForm.new_pwd2) {
     ElNotification({
       title: 'Error',
@@ -151,10 +160,13 @@ const submit = function () {
     })
     return
   }
-  http.post("/api/settings/modify_password", {password: ruleForm.new_pwd}).then(res => {
+  http.post("/api/settings/modify_password", {
+    old_password: ruleForm.current_pwd,
+    password: ruleForm.new_pwd,
+  }).then(res => {
     ElNotification({
       title: res.errorNo === 0 ? lang.succ : lang.fail,
-      message: res.data,
+      message: res.errorNo === 0 ? res.data : (res.errorMsg || lang.fail),
       type: res.errorNo === 0 ? 'success' : 'error',
     })
     if (res.errorNo === 0) {

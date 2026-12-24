@@ -51,6 +51,9 @@ func TestImportStoresAnEmlFile(t *testing.T) {
 		t.Fatalf("insert user: %v", err)
 	}
 	ctx := &context.Context{UserID: 1, UserAccount: "neo", UserName: "Neo", Lang: "en"}
+	if _, err := engine.Insert(&models.Group{ID: 7, UserId: 1, Name: "Archive", FullPath: "Archive"}); err != nil {
+		t.Fatalf("insert group: %v", err)
+	}
 
 	if errNo, body := uploadEML(t, ctx, 7, []byte(sampleEML)); errNo != 0 {
 		t.Fatalf("import failed: %s", body)

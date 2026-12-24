@@ -133,6 +133,7 @@ export default {
   "err_domain_empty": "Le domaine SMTP et le domaine web ne peuvent pas être vides !",
   "modify_pwd_desc": "Mettez à jour le mot de passe de votre compte pour le garder sécurisé.",
   "enter_new_pwd": "Saisissez le nouveau mot de passe",
+  "current_pwd": "Mot de passe actuel",
   "confirm_new_pwd": "Confirmez le nouveau mot de passe",
   "logout_desc": "Déconnectez-vous de votre compte sur cet appareil.",
   "email_folders": "Dossiers de courrier",

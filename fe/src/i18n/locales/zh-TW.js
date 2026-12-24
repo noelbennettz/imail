@@ -133,6 +133,7 @@ export default {
   "err_domain_empty": "SMTP網域和Web網域不能為空!",
   "modify_pwd_desc": "修改您的帳戶密碼以確保安全。",
   "enter_new_pwd": "輸入新密碼",
+  "current_pwd": "目前密碼",
   "confirm_new_pwd": "確認新密碼",
   "logout_desc": "登出此裝置上的帳戶。",
   "email_folders": "郵件資料夾",

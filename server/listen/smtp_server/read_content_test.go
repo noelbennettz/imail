@@ -617,3 +617,12 @@ PGRpdj7ov5nph4zmmK/lhoXlrrk8L2Rpdj48ZGl2PjwhLS1lbXB0eXNpZ24tLT48L2Rpdj4=
 
 	s.Data(bytes.NewReader([]byte(data)))
 }
+
+// Private, loopback and unspecified peers are not proof of SPF authorisation.
+func TestSPFRejectsNonPublicPeers(t *testing.T) {
+	for _, remote := range []string{"127.0.0.1:25", "10.0.0.1:25", "192.168.1.2:25", "0.0.0.0:25", "[::1]:25"} {
+		if spfCheck(remote, "user@example.com") {
+			t.Errorf("spfCheck(%q) = true, want false", remote)
+		}
+	}
+}

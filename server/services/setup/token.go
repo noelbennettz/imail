@@ -30,6 +30,9 @@ const (
 	// failureWindow is both the length of the counting window and the length of
 	// a block applied after too many failures.
 	failureWindow = 15 * time.Minute
+	// maxTrackedAddresses bounds per-address failure state so a flood from
+	// many source addresses cannot grow memory without limit.
+	maxTrackedAddresses = 4096
 )
 
 // VerifyResult is the outcome of checking a presented setup token.
@@ -60,6 +63,7 @@ func (r VerifyResult) HTTPStatus() int {
 
 type addressFailures struct {
 	windowStart  time.Time
+	lastSeen     time.Time
 	count        int
 	blockedUntil time.Time
 }
@@ -209,13 +213,37 @@ func (t *SetupToken) blocked(address string, now time.Time) bool {
 func (t *SetupToken) recordFailure(address string, now time.Time) {
 	entry, ok := t.addresses[address]
 	if !ok || now.Sub(entry.windowStart) >= failureWindow {
+		if !ok && len(t.addresses) >= maxTrackedAddresses {
+			t.evictOldestAddress()
+		}
 		entry = &addressFailures{windowStart: now}
 		t.addresses[address] = entry
 	}
+	entry.lastSeen = now
 	entry.count++
 	if entry.count >= maxFailuresPerAddress {
 		entry.blockedUntil = now.Add(failureWindow)
 		log.Warnf("Setup token: too many failures from %s, blocked for %s", address, failureWindow)
+	}
+}
+
+// evictOldestAddress keeps the per-address map bounded when a flood cycles
+// through more distinct addresses than the cap within one window.
+func (t *SetupToken) evictOldestAddress() {
+	var oldestKey string
+	var oldest time.Time
+	for key, entry := range t.addresses {
+		seen := entry.lastSeen
+		if seen.IsZero() {
+			seen = entry.windowStart
+		}
+		if oldestKey == "" || seen.Before(oldest) {
+			oldestKey = key
+			oldest = seen
+		}
+	}
+	if oldestKey != "" {
+		delete(t.addresses, oldestKey)
 	}
 }
 

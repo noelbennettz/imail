@@ -147,3 +147,28 @@ func TestRoutingLeavesUnknownRecipientsAlone(t *testing.T) {
 		t.Fatalf("unknown recipient resolved to %v, want only the administrator", got)
 	}
 }
+
+// A disabled mailbox must not receive mail at all, and its addressed mail must
+// not fall through to the catch-all or the administrator.
+func TestDisabledMailboxDoesNotReceiveInbound(t *testing.T) {
+	openRoutingDB(t, routingConfig())
+	users, drop, err := resolveIncomingUsers(nil, mailTo("gone@example.com"), 0, nil, true, true)
+	if err != nil {
+		t.Fatalf("resolve: %v", err)
+	}
+	if !drop || len(users) != 0 {
+		t.Fatalf("disabled mailbox resolved to %v (drop=%t), want dropped", accountsOf(users), drop)
+	}
+}
+
+// Envelope domains are case-insensitive.
+func TestIncomingDomainIsCaseInsensitive(t *testing.T) {
+	openRoutingDB(t, routingConfig())
+	users, drop, err := resolveIncomingUsers(nil, mailTo("neo@EXAMPLE.COM"), 0, nil, true, true)
+	if err != nil || drop {
+		t.Fatalf("resolve: drop=%t err=%v", drop, err)
+	}
+	if got := accountsOf(users); len(got) != 1 || !got["neo"] {
+		t.Fatalf("uppercase domain resolved to %v, want neo", got)
+	}
+}

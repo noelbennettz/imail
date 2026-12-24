@@ -30,6 +30,9 @@ const props = defineProps({
 // Tracking pixels are the reason mail clients ask before loading remote images.
 // A broken transparent GIF keeps the layout while the request stays local.
 const REMOTE_IMG = /(<img\b[^>]*?\bsrc\s*=\s*["'])(?:https?:)?\/\/[^"']*/gi
+// CSS can load remote resources too; the CSP below blocks them as well, and
+// counting them lets the reader opt in to that content explicitly.
+const REMOTE_CSS_URL = /url\(\s*(['"]?)(?:https?:)?\/\/[^)'"]*\1\s*\)/gi
 const BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
 const frame = ref(null)
@@ -38,14 +41,23 @@ const height = ref(200)
 const showImages = ref(false)
 let resizeObserver
 
-const blockedCount = computed(() => (props.html.match(REMOTE_IMG) || []).length)
+const blockedCount = computed(() =>
+    (props.html.match(REMOTE_IMG) || []).length + (props.html.match(REMOTE_CSS_URL) || []).length)
 
 const srcdoc = computed(() => {
   const html = showImages.value
       ? props.html
-      : props.html.replace(REMOTE_IMG, `$1${BLANK_IMG}"`)
+      : props.html
+          .replace(REMOTE_IMG, `$1${BLANK_IMG}"`)
+          .replace(REMOTE_CSS_URL, `url("${BLANK_IMG}")`)
+  // No scripts, remote styles or remote frames ever load. Local inline images
+  // still load before the reader opts in; remote image sources are allowed
+  // only after the explicit "load images" click.
+  const csp = showImages.value
+      ? "default-src 'none'; img-src data: 'self' https: http:; style-src 'unsafe-inline'; font-src data:"
+      : "default-src 'none'; img-src data: 'self'; style-src 'unsafe-inline'; font-src data:"
   return `<!DOCTYPE html>
-<base target="_blank">
+<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank">
 <style>
   html, body {
     margin: 0;
@@ -60,8 +72,8 @@ const srcdoc = computed(() => {
   @media (prefers-color-scheme: dark) {
     html, body { color: #f5f7fa; }
   }
-</style>
-${html}`
+</style></head><body>
+${html}</body></html>`
 })
 
 function disconnect() {

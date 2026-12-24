@@ -145,9 +145,14 @@ func resolveIncomingUsers(ctx *context.Context, email *parsemail.Email, emailTyp
 	// alias is an administrator's explicit routing decision, so it overrides the
 	// binding.
 	filtered := users[:0]
+	disabledMatched := false
 	for _, user := range users {
 		explicit := aliasTargets[strings.ToLower(user.Account)]
 		if user.Domain == "" || explicit || domainsByAccount[strings.ToLower(user.Account)][strings.ToLower(user.Domain)] {
+			if user.Disabled != 0 {
+				disabledMatched = true
+				continue
+			}
 			filtered = append(filtered, user)
 		}
 	}
@@ -155,12 +160,19 @@ func resolveIncomingUsers(ctx *context.Context, email *parsemail.Email, emailTyp
 	if len(users) > 0 {
 		return users, false, nil
 	}
+	if disabledMatched {
+		// A disabled mailbox must not receive mail, and its mail must not fall
+		// through to the catch-all or the administrator either.
+		return nil, true, nil
+	}
 
 	// A catch-all is the domain's answer for addresses that do not exist: it is
 	// checked after the real mailboxes, so a catch-all never shadows a mailbox.
-	if caught := catchAllUsers(domainsByAccount); len(caught) > 0 {
+	if caught, matched := catchAllUsers(domainsByAccount); len(caught) > 0 {
 		log.WithContext(ctx).Infof("Recipient does not exist, delivering to the catch-all: %s -> %v", email.From.EmailAddress, accounts)
 		return caught, false, nil
+	} else if matched {
+		return nil, true, nil
 	}
 
 	if DropUnknownRecipientEmails &&
@@ -173,7 +185,7 @@ func resolveIncomingUsers(ctx *context.Context, email *parsemail.Email, emailTyp
 	}
 
 	log.WithContext(ctx).Infof("Recipient does not exist but DKIM validation passed, handing over to the admin: %s -> %v", email.From.EmailAddress, accounts)
-	if err := db.Instance.Table(&models.User{}).Where("is_admin=1").Find(&users); err != nil {
+	if err := db.Instance.Table(&models.User{}).Where("is_admin=1 and disabled=0").Find(&users); err != nil {
 		return nil, false, err
 	}
 	if len(users) == 0 {
@@ -219,9 +231,9 @@ func expandAliases(accounts []string, domainsByAccount map[string]map[string]boo
 
 // catchAllUsers resolves the catch-all mailbox for any domain that was
 // addressed. It returns nil when no domain in the transaction has one.
-func catchAllUsers(domainsByAccount map[string]map[string]bool) []*models.User {
+func catchAllUsers(domainsByAccount map[string]map[string]bool) ([]*models.User, bool) {
 	if config.Instance == nil || len(config.Instance.CatchAll) == 0 {
-		return nil
+		return nil, false
 	}
 	var accounts []string
 	seen := map[string]bool{}
@@ -235,24 +247,27 @@ func catchAllUsers(domainsByAccount map[string]map[string]bool) []*models.User {
 		}
 	}
 	if len(accounts) == 0 {
-		return nil
+		return nil, false
 	}
 	where, params, err := builder.ToSQL(builder.In("LOWER(account)", accounts))
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	var users []*models.User
 	if err := db.Instance.Table(&models.User{}).Where(where, params...).Find(&users); err != nil {
-		return nil
+		return nil, false
 	}
 	// A catch-all must not resurrect a disabled mailbox.
 	enabled := users[:0]
+	disabledMatched := false
 	for _, user := range users {
 		if user.Disabled == 0 {
 			enabled = append(enabled, user)
+		} else {
+			disabledMatched = true
 		}
 	}
-	return enabled
+	return enabled, disabledMatched
 }
 
 func incomingAccounts(email *parsemail.Email, reallyTo []string) []string {
@@ -276,7 +291,7 @@ func incomingAccounts(email *parsemail.Email, reallyTo []string) []string {
 				continue
 			}
 			name, domain := account.GetDomainAccount()
-			if array.InArray(domain, config.Instance.Domains) && name != "" {
+			if array.InArray(strings.ToLower(strings.TrimSpace(domain)), config.Instance.Domains) && name != "" {
 				appendAccount(account)
 			}
 		}

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -148,8 +149,14 @@ func normalizeDomainName(domain string) string {
 // duplicates or case-mismatched lookups.
 func (c *Config) normalizeRouting() {
 	aliases := make(map[string][]string, len(c.Aliases))
-	for address, targets := range c.Aliases {
-		address = strings.ToLower(strings.TrimSpace(address))
+	aliasAddrs := make([]string, 0, len(c.Aliases))
+	for address := range c.Aliases {
+		aliasAddrs = append(aliasAddrs, address)
+	}
+	sort.Strings(aliasAddrs)
+	for _, rawAddress := range aliasAddrs {
+		targets := c.Aliases[rawAddress]
+		address := strings.ToLower(strings.TrimSpace(rawAddress))
 		if address == "" || !strings.Contains(address, "@") {
 			continue
 		}
@@ -439,6 +446,12 @@ func Init() {
 	loaded.ApplyDefaults()
 	loaded.fixPath()
 	*Instance = loaded
+	// The config directory holds the database, DKIM key and TLS private keys;
+	// never leave it listable to other local users even if it pre-existed with
+	// looser permissions.
+	if err := os.Chmod(filepath.Dir(ROOT_PATH+"./config/config.json"), 0o700); err != nil && !os.IsNotExist(err) {
+		log.Warnf("Could not tighten config directory permissions: %v", err)
+	}
 
 	if len(Instance.Domains) == 0 && Instance.Domain != "" {
 		Instance.Domains = []string{Instance.Domain}
@@ -540,6 +553,9 @@ func WriteConfig(cfg *Config) error {
 	if err := os.MkdirAll(ROOT_PATH+"/config/", 0o700); err != nil {
 		return errors.Wrap(err)
 	}
+	if err := os.Chmod(filepath.Dir(ROOT_PATH+"./config/config.json"), 0o700); err != nil {
+		return errors.Wrap(err)
+	}
 	path := ROOT_PATH + "./config/config.json"
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, bytes, 0o600); err != nil {
@@ -566,6 +582,7 @@ func ReadConfig() (*Config, error) {
 			log.Errorf("Write Config Error:%s", err.Error())
 			return nil, errors.Wrap(err)
 		}
+		_ = os.Chmod(filepath.Dir(ROOT_PATH+"./config/config.json"), 0o700)
 	} else {
 		cfgData, err := os.ReadFile(ROOT_PATH + "./config/config.json")
 		if err != nil {
@@ -573,6 +590,7 @@ func ReadConfig() (*Config, error) {
 			return nil, errors.Wrap(err)
 		}
 		_ = os.Chmod(ROOT_PATH+"./config/config.json", 0o600)
+		_ = os.Chmod(filepath.Dir(ROOT_PATH+"./config/config.json"), 0o700)
 
 		err = json.Unmarshal(cfgData, &configData)
 		configData.ApplyDefaults()
@@ -604,6 +622,10 @@ func (c *Config) fixPath() {
 func (c *Config) Redacted() *Config {
 	copyCfg := *c
 	copyCfg.DNSApiToken = ""
+	if copyCfg.DbType != DBTypeSQLite {
+		// MySQL and PostgreSQL DSNs normally carry the database password.
+		copyCfg.DbDSN = "[redacted]"
+	}
 	copyCfg.DomainCertificates = make(map[string]DomainCertificate, len(c.DomainCertificates))
 	for domain, certificate := range c.DomainCertificates {
 		certificate.Token = ""

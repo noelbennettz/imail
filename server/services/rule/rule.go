@@ -3,6 +3,7 @@ package rule
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/noelbennettz/imail/config"
 	"github.com/noelbennettz/imail/consts"
@@ -11,6 +12,7 @@ import (
 	"github.com/noelbennettz/imail/dto/parsemail"
 	"github.com/noelbennettz/imail/models"
 	"github.com/noelbennettz/imail/services/queue"
+	"github.com/noelbennettz/imail/services/quota"
 	"github.com/noelbennettz/imail/services/rule/match"
 	"github.com/noelbennettz/imail/utils/context"
 	log "github.com/sirupsen/logrus"
@@ -92,7 +94,10 @@ func DoRule(ctx *context.Context, rule *dto.Rule, email *parsemail.Email, user *
 			}
 		}
 	case dto.DELETE:
-		_, err := db.Instance.Table(&models.UserEmail{}).Where("email_id=? and user_id=?", email.MessageId, rule.UserId).Cols("status").Update(map[string]interface{}{"status": consts.EmailStatusDel})
+		_, err := db.Instance.Table(&models.UserEmail{}).Where("email_id=? and user_id=?", email.MessageId, rule.UserId).
+			Cols("status", "group_id", "trashed_at").Update(map[string]interface{}{
+			"status": consts.EmailStatusDel, "group_id": 0, "trashed_at": time.Now().Unix(),
+		})
 		if err != nil {
 			log.WithContext(ctx).Errorf("sqlERror :%v", err)
 		}
@@ -123,7 +128,7 @@ func doForward(ctx *context.Context, email *parsemail.Email, forwardAddress stri
 		if strings.EqualFold(account, user.Account) {
 			return fmt.Errorf("loop forwarding to self: %s", forwardAddress)
 		}
-		return forwardToLocalUser(ctx, email, account, forwardAddress)
+		return forwardToLocalUser(ctx, email, account, domain, forwardAddress)
 	}
 
 	// The forward is queued like any other outbound message, so a remote
@@ -138,7 +143,7 @@ func doForward(ctx *context.Context, email *parsemail.Email, forwardAddress stri
 	return enqueueForward(ctx, email, email.ForwardBuildBytes(ctx, user, forwardAddress), forwardAddress, user)
 }
 
-func forwardToLocalUser(ctx *context.Context, email *parsemail.Email, account, forwardAddress string) error {
+func forwardToLocalUser(ctx *context.Context, email *parsemail.Email, account, domain, forwardAddress string) error {
 	if email.MessageId <= 0 {
 		return fmt.Errorf("email has not been saved before local forwarding")
 	}
@@ -150,8 +155,15 @@ func forwardToLocalUser(ctx *context.Context, email *parsemail.Email, account, f
 	if err != nil {
 		return err
 	}
-	if !has {
+	if !has || (user.Domain != "" && !strings.EqualFold(user.Domain, domain)) {
 		return fmt.Errorf("local forward user not found: %s", forwardAddress)
+	}
+
+	var stored models.Email
+	if hasEmail, err := db.Instance.ID(email.MessageId).Get(&stored); err == nil && hasEmail {
+		if err := quota.Check([]*models.User{&user}, stored.Size); err != nil {
+			return err
+		}
 	}
 
 	var ue models.UserEmail
@@ -207,7 +219,9 @@ func doMove(ctx *context.Context, rule *dto.Rule, email *parsemail.Email, user *
 
 	case models.Deleted:
 		_, err := db.Instance.Table(&models.UserEmail{}).Where("email_id=? and user_id=?", email.MessageId, rule.UserId).
-			Cols("group_id", "status").Update(map[string]interface{}{"group_id": 0, "status": consts.EmailStatusDel})
+			Cols("group_id", "status", "trashed_at").Update(map[string]interface{}{
+			"group_id": 0, "status": consts.EmailStatusDel, "trashed_at": time.Now().Unix(),
+		})
 		if err != nil {
 			log.WithContext(ctx).Errorf("sqlERror :%v", err)
 		}

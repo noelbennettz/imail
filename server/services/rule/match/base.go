@@ -27,10 +27,16 @@ func buildUsers(users []*parsemail.User) string {
 }
 
 func getFieldContent(field string, email *parsemail.Email) string {
+	if email == nil {
+		return ""
+	}
 	switch field {
 	case "ReplyTo":
 		return buildUsers(email.ReplyTo)
 	case "From":
+		if email.From == nil {
+			return ""
+		}
 		return email.From.EmailAddress
 	case "Subject":
 		return email.Subject
@@ -45,6 +51,9 @@ func getFieldContent(field string, email *parsemail.Email) string {
 	case "Html":
 		return string(email.HTML)
 	case "Sender":
+		if email.Sender == nil {
+			return ""
+		}
 		return email.Sender.EmailAddress
 	case "Content":
 		b := string(email.HTML)

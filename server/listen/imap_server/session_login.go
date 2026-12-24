@@ -9,19 +9,24 @@ import (
 	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/models"
 	"github.com/noelbennettz/imail/services/loginlimit"
+	"github.com/noelbennettz/imail/utils/array"
 	"github.com/noelbennettz/imail/utils/errors"
 	"github.com/noelbennettz/imail/utils/password"
 	log "github.com/sirupsen/logrus"
 )
 
 func (s *serverSession) Login(username, pwd string) error {
-	account := strings.TrimSpace(username)
+	username = strings.TrimSpace(username)
+	account := username
 	requestedDomain := ""
 	if parts := strings.SplitN(account, "@", 2); len(parts) == 2 {
 		account = parts[0]
 		requestedDomain = strings.ToLower(strings.TrimSpace(parts[1]))
 	} else if len(config.Instance.Domains) > 1 {
 		return &imap.Error{Type: imap.StatusResponseTypeNo, Code: imap.ResponseCodeAuthenticationFailed, Text: "Specify the mailbox domain with @"}
+	}
+	if requestedDomain != "" && !array.InArray(requestedDomain, config.Instance.Domains) {
+		return invalidCredentials()
 	}
 
 	// A blocked source or account is refused before any account lookup or
@@ -43,6 +48,8 @@ func (s *serverSession) Login(username, pwd string) error {
 		} else if needsRehash {
 			_, _ = db.Instance.Table(&models.User{}).ID(user.ID).Cols("password").Update(map[string]interface{}{"password": password.Encode(pwd)})
 		}
+	} else {
+		password.VerifyDummy(pwd)
 	}
 
 	if user.ID > 0 {

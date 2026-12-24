@@ -19,6 +19,7 @@ import (
 	"github.com/microcosm-cc/bluemonday"
 	"github.com/noelbennettz/imail/config"
 	"github.com/noelbennettz/imail/models"
+	"github.com/noelbennettz/imail/utils/array"
 	"github.com/noelbennettz/imail/utils/context"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cast"
@@ -497,7 +498,11 @@ func (e *Email) ForwardBuildBytes(ctx *context.Context, sender *models.User, for
 	forwardUser := buildUser(forwardAddress)
 	to := []*mail.Address{{Name: forwardUser.Name, Address: forwardUser.EmailAddress}}
 
-	senderEmailAddress := fmt.Sprintf("%s@%s", sender.Account, config.Instance.Domains[0])
+	domain := strings.TrimSpace(sender.Domain)
+	if domain == "" || !array.InArray(strings.ToLower(domain), config.Instance.Domains) {
+		domain = config.Instance.Domains[0]
+	}
+	senderEmailAddress := fmt.Sprintf("%s@%s", sender.Account, domain)
 	senderAddress := []*mail.Address{{Name: sender.Name, Address: senderEmailAddress}}
 	// Create our mail header
 	var h mail.Header

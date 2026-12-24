@@ -14,6 +14,7 @@ import (
 	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/dto/parsemail"
 	"github.com/noelbennettz/imail/models"
+	"github.com/noelbennettz/imail/services/quota"
 	"github.com/noelbennettz/imail/utils/context"
 )
 
@@ -173,6 +174,17 @@ func SaveDraft(ctx *context.Context, reqData DraftRequest) (int, error) {
 	size := len(reqData.Text) + len(reqData.HTML)
 	for _, att := range attachments {
 		size += len(att.Content)
+	}
+	previousSize := email.Size
+	var owner models.User
+	if hasOwner, ownerErr := db.Instance.ID(ctx.UserID).Get(&owner); ownerErr != nil {
+		return 0, ownerErr
+	} else if hasOwner {
+		if delta := size - previousSize; delta > 0 {
+			if err := quota.Check([]*models.User{&owner}, delta); err != nil {
+				return 0, invalid("mailbox quota exceeded")
+			}
+		}
 	}
 	if email.MsgID == "" {
 		email.MsgID = parsemail.GenerateMsgID(config.Instance.Domain)

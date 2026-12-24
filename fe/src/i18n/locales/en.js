@@ -133,6 +133,7 @@ export default {
   "err_domain_empty": "SMTP domain and web domain cannot be empty!",
   "modify_pwd_desc": "Update your account password to keep it secure.",
   "enter_new_pwd": "Enter new password",
+  "current_pwd": "Current password",
   "confirm_new_pwd": "Confirm new password",
   "logout_desc": "Sign out of your account on this device.",
   "email_folders": "Mail Folders",

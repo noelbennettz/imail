@@ -62,10 +62,16 @@ func matchRunes(name, pattern []rune, equal func(a, b rune) bool) bool {
 
 func mailboxHasChildren(ctx *context.Context, name string) bool {
 	var groups []*models.Group
-	if err := db.Instance.Table("group").Where("user_id=? and full_path LIKE ?", ctx.UserID, name+"/%").Limit(1).Find(&groups); err != nil {
+	if err := db.Instance.Table("group").Where("user_id=?", ctx.UserID).Find(&groups); err != nil {
 		return false
 	}
-	return len(groups) > 0
+	prefix := name + "/"
+	for _, group := range groups {
+		if strings.HasPrefix(group.FullPath, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func writeMailbox(w *imapserver.ListWriter, ctx *context.Context, name string, attrs []imap.MailboxAttr) {

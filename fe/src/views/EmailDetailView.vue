@@ -570,7 +570,7 @@ const printMessage = (message) => {
   }
   const body = target.html || ('<pre>' + escapeHtml(target.text) + '</pre>')
   win.document.write('<!doctype html><html><head><meta charset="utf-8">' +
-      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">' +
+      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: \'self\'; style-src \'unsafe-inline\'; font-src data:">' +
       '<title>' + escapeHtml(target.subject || '') + '</title></head><body>' + body + '</body></html>')
   win.document.close()
   win.focus()

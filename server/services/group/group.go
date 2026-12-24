@@ -123,9 +123,18 @@ func RenameByPath(ctx *context.Context, oldPath, newPath string) error {
 	if _, err := trans.ID(oldGroup.ID).Cols("name", "parent_id", "full_path").Update(oldGroup); err != nil {
 		return errors.Wrap(err)
 	}
-	var descendants []models.Group
-	if err := trans.Where("user_id=? and full_path LIKE ?", ctx.UserID, oldFullPath+"/%").Find(&descendants); err != nil {
+	// Filter in Go instead of LIKE: folder names can contain % and _, which
+	// would otherwise match descendants of unrelated paths.
+	var allGroups []models.Group
+	if err := trans.Where("user_id=?", ctx.UserID).Find(&allGroups); err != nil {
 		return errors.Wrap(err)
+	}
+	prefix := oldFullPath + "/"
+	descendants := make([]models.Group, 0)
+	for _, candidate := range allGroups {
+		if candidate.ID != oldGroup.ID && strings.HasPrefix(candidate.FullPath, prefix) {
+			descendants = append(descendants, candidate)
+		}
 	}
 	for i := range descendants {
 		oldDescPath := descendants[i].FullPath

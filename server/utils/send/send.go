@@ -12,9 +12,7 @@ import (
 	"github.com/noelbennettz/imail/dto/parsemail"
 	"github.com/noelbennettz/imail/utils/array"
 	"github.com/noelbennettz/imail/utils/async"
-	"github.com/noelbennettz/imail/utils/consts"
 	"github.com/noelbennettz/imail/utils/context"
-	"github.com/noelbennettz/imail/utils/netutil"
 	"github.com/noelbennettz/imail/utils/smtp"
 	log "github.com/sirupsen/logrus"
 )
@@ -100,42 +98,33 @@ func doSend(ctx *context.Context, fromDomain string, data []byte, to []*parsemai
 	for _, s := range to {
 		args := strings.Split(s.EmailAddress, "@")
 		if len(args) == 2 {
-			if args[1] == consts.TEST_DOMAIN {
-				// For testing
-				address := mxDomain{
-					domain: "localhost",
-					mxHost: netutil.Loopback(config.Instance.ListenMode),
-				}
-				toByDomain[address] = append(toByDomain[address], s)
-			} else {
-				// Query the dns mx records
-				mxInfo, lookupErr := net.LookupMX(args[1])
-				address := mxDomain{
-					domain: "smtp." + args[1],
-					mxHost: "smtp." + args[1],
-				}
-				if lookupErr != nil {
-					log.WithContext(ctx).Errorf("%s domain mx record lookup failed, check whether the mailbox exists!", s.EmailAddress)
-				}
-				if len(mxInfo) > 0 {
-					address = mxDomain{
-						domain: args[1],
-						mxHost: strings.TrimSuffix(strings.TrimSpace(mxInfo[0].Host), "."),
-					}
-					// Keep all MX hosts (net.LookupMX already sorts by priority).
-					// A trailing dot is stripped here so the same name is used for
-					// dialing and for TLS verification.
-					allHosts := make([]string, 0, len(mxInfo))
-					for _, mx := range mxInfo {
-						allHosts = append(allHosts, strings.TrimSuffix(strings.TrimSpace(mx.Host), "."))
-					}
-					mxFailoverMap[args[1]] = allHosts
-				}
-				if lookupErr != nil {
-					mxLookupErrors[address] = lookupErr
-				}
-				toByDomain[address] = append(toByDomain[address], s)
+			// Query the dns mx records
+			mxInfo, lookupErr := net.LookupMX(args[1])
+			address := mxDomain{
+				domain: "smtp." + args[1],
+				mxHost: "smtp." + args[1],
 			}
+			if lookupErr != nil {
+				log.WithContext(ctx).Errorf("%s domain mx record lookup failed, check whether the mailbox exists!", s.EmailAddress)
+			}
+			if len(mxInfo) > 0 {
+				address = mxDomain{
+					domain: args[1],
+					mxHost: strings.TrimSuffix(strings.TrimSpace(mxInfo[0].Host), "."),
+				}
+				// Keep all MX hosts (net.LookupMX already sorts by priority).
+				// A trailing dot is stripped here so the same name is used for
+				// dialing and for TLS verification.
+				allHosts := make([]string, 0, len(mxInfo))
+				for _, mx := range mxInfo {
+					allHosts = append(allHosts, strings.TrimSuffix(strings.TrimSpace(mx.Host), "."))
+				}
+				mxFailoverMap[args[1]] = allHosts
+			}
+			if lookupErr != nil {
+				mxLookupErrors[address] = lookupErr
+			}
+			toByDomain[address] = append(toByDomain[address], s)
 		} else {
 			log.WithContext(ctx).Errorf("email address parse error! %s", s)
 			continue

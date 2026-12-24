@@ -40,7 +40,7 @@ type userCreateRequest struct {
 var mailboxAccountPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$`)
 
 func validMailboxCredentials(account, password string) bool {
-	return mailboxAccountPattern.MatchString(account) && len(password) >= 8
+	return mailboxAccountPattern.MatchString(account) && len(password) >= 8 && len(password) <= 1024
 }
 
 type userView struct {
@@ -111,7 +111,7 @@ func CreateUser(ctx *context.Context, w http.ResponseWriter, req *http.Request) 
 		user.Quota = config.Instance.DefaultQuotaBytes()
 	}
 
-	if count, err := db.Instance.Table(&models.User{}).Where("account=?", reqData.Account).Count(); err != nil {
+	if count, err := db.Instance.Table(&models.User{}).Where("LOWER(account)=LOWER(?)", reqData.Account).Count(); err != nil {
 		response.NewErrorResponse(response.ServerError, err.Error(), "").FPrint(w)
 		return
 	} else if count > 0 {
@@ -309,8 +309,8 @@ func EditUser(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 	}
 
 	if reqData.Password != "" {
-		if len(reqData.Password) < 8 {
-			response.NewErrorResponse(response.ParamsError, "Password must be at least 8 characters", "").FPrint(w)
+		if len(reqData.Password) < 8 || len(reqData.Password) > 1024 {
+			response.NewErrorResponse(response.ParamsError, "Password must be between 8 and 1024 characters", "").FPrint(w)
 			return
 		}
 		user.Password = password.Encode(reqData.Password)

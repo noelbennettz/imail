@@ -74,14 +74,17 @@ func localRecipients(address string) ([]*models.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	if found && (user.Domain == "" || strings.EqualFold(user.Domain, domain)) {
+	if found {
+		if user.Disabled != 0 || (user.Domain != "" && !strings.EqualFold(user.Domain, domain)) {
+			return nil, &textproto.Error{Code: 550, Msg: "recipient not found"}
+		}
 		return []*models.User{&user}, nil
 	}
 
 	// Mirror inbound delivery: an address that has no mailbox is handed to the
 	// administrators instead of being silently dropped.
 	var admins []*models.User
-	if err := db.Instance.Table(&models.User{}).Where("is_admin=1").Find(&admins); err != nil {
+	if err := db.Instance.Table(&models.User{}).Where("is_admin=1 and disabled=0").Find(&admins); err != nil {
 		return nil, err
 	}
 	if len(admins) == 0 {

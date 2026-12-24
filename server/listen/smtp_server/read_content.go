@@ -43,8 +43,6 @@ func (s *Session) Data(r io.Reader) error {
 	}
 	s.RawEmailData = emailData
 
-	log.WithContext(ctx).Debugf("%s", string(emailData))
-
 	email := parsemail.NewEmailFromReader(s.To, bytes.NewReader(emailData), len(emailData))
 	if email == nil {
 		// Not a message at all: a permanent failure, so a broken sender does not
@@ -71,16 +69,16 @@ func (s *Session) Data(r io.Reader) error {
 	// Receiving vs. sending: any authenticated session is treated as outbound.
 	if s.Ctx.UserID > 0 {
 		account, fromDomain := email.From.GetDomainAccount()
+		fromDomain = strings.ToLower(strings.TrimSpace(fromDomain))
 		isAlias := config.Instance.IsAliasOf(email.From.EmailAddress, ctx.UserAccount)
 		if account != ctx.UserAccount && !ctx.IsAdmin && !isAlias {
 			return oerrors.New("no auth")
 		}
+		if fromDomain == "" || !array.InArray(fromDomain, config.Instance.Domains) {
+			return oerrors.New("no auth: sender domain is not configured")
+		}
 		if ctx.UserDomain != "" && !strings.EqualFold(fromDomain, ctx.UserDomain) && !isAlias {
 			return oerrors.New("no auth: sender domain does not belong to this mailbox")
-		}
-
-		if email == nil {
-			return nil
 		}
 
 		return s.deliverOutgoingEmail(email)
@@ -98,7 +96,9 @@ func (s *Session) Data(r io.Reader) error {
 		if email.From != nil {
 			_, fromDomain = email.From.GetDomainAccount()
 		}
+		fromDomain = strings.ToLower(strings.TrimSpace(fromDomain))
 		_, envelopeDomain := splitAddress(s.From)
+		envelopeDomain = strings.ToLower(strings.TrimSpace(envelopeDomain))
 		spoofed := (array.InArray(fromDomain, config.Instance.Domains) || array.InArray(envelopeDomain, config.Instance.Domains)) && !SPFStatus
 		if spoofed {
 			dkimStatus = false
@@ -297,8 +297,12 @@ func spfCheck(remoteAddress, sender string) bool {
 		ip = v4
 	}
 
-	if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() {
-		return true
+	// Only a globally routable sender address can authenticate with SPF. A
+	// private, loopback, link-local or unspecified peer is never proof that the
+	// envelope sender is authorised to send for the domain.
+	if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
+		return false
 	}
 
 	_, domain := splitAddress(sender)
@@ -306,11 +310,7 @@ func spfCheck(remoteAddress, sender string) bool {
 		return false
 	}
 
-	res := spf.CheckHost(ip, domain, sender, "")
-
-	if res == spf.None || res == spf.Pass {
-		// spf validation passed
-		return true
-	}
-	return false
+	res := spf.CheckHost(ip, strings.ToLower(domain), sender, "")
+	// spf.None means the domain publishes no SPF record, which is not a pass.
+	return res == spf.Pass
 }

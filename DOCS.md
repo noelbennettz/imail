@@ -519,8 +519,8 @@ settings icon. The page is split into personal settings and administration.
 
 - **Password** — shows the current mailbox address and changes the password.
   The account display is on this page so it is visible on both desktop and
-  mobile. Password changes revoke all existing sessions, including the current
-  one; sign in again afterwards.
+  mobile. Changing the password requires the current password, then revokes all
+  existing sessions, including the current one; sign in again afterwards.
 - **Sign out everywhere** — the security page can end every other session of
   the mailbox by bumping the credential version; the button rotates this
   session's token too, so a copied cookie stops working as well.
@@ -674,7 +674,8 @@ even if the certificate itself is valid.
 
 The setup wizard writes `config/config.json`. Values that are normally managed
 by the UI can also be edited while the container is stopped. Back up the file
-before editing it; it is written atomically with mode `0600`.
+before editing it; it is written atomically with mode `0600` inside a `0700`
+`config/` directory, and the SQLite database is kept at `0600`.
 
 ```jsonc
 {

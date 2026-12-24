@@ -14,6 +14,7 @@ import (
 	"github.com/noelbennettz/imail/dto/parsemail"
 	"github.com/noelbennettz/imail/models"
 	"github.com/noelbennettz/imail/services/queue"
+	"github.com/noelbennettz/imail/services/quota"
 	"github.com/noelbennettz/imail/utils/array"
 	"github.com/noelbennettz/imail/utils/context"
 	"github.com/noelbennettz/imail/utils/send"
@@ -96,6 +97,9 @@ func Send(ctx *context.Context, reqData SendRequest) (map[string]any, error) {
 	if len(reqData.To) <= 0 {
 		return nil, invalid("recipient is required")
 	}
+	if len(reqData.To)+len(reqData.Cc)+len(reqData.Bcc) > 50 {
+		return nil, invalid("too many recipients (at most 50)")
+	}
 
 	e := &parsemail.Email{}
 	for _, to := range reqData.To {
@@ -139,6 +143,18 @@ func Send(ctx *context.Context, reqData SendRequest) (map[string]any, error) {
 	// The message is rendered once: the stored copy and the queue rows must
 	// carry exactly the bytes that are delivered.
 	rawMIME := e.BuildBytes(ctx, true)
+	modelSize := len(rawMIME)
+	// The sender's stored copy counts against their quota like any other
+	// mailbox row. Without this an account could exceed its quota freely by
+	// sending (or holding) large messages.
+	var owner models.User
+	if hasOwner, ownerErr := db.Instance.ID(ctx.UserID).Get(&owner); ownerErr != nil {
+		return nil, ownerErr
+	} else if hasOwner {
+		if err := quota.Check([]*models.User{&owner}, modelSize); err != nil {
+			return nil, invalid("mailbox quota exceeded")
+		}
+	}
 	// Every envelope recipient is queued, local mailboxes included: the queue
 	// row commits with the message, so nothing depends on an inline delivery
 	// that would be lost if the process stopped right after the commit.
@@ -180,6 +196,7 @@ func Send(ctx *context.Context, reqData SendRequest) (map[string]any, error) {
 		Sender:       jsonString(e.Sender),
 		Attachments:  jsonString(e.Attachments),
 		RawMIME:      string(rawMIME),
+		Size:         modelSize,
 		SPFCheck:     1,
 		DKIMCheck:    1,
 		SendUserID:   ctx.UserID,

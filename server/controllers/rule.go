@@ -6,12 +6,15 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/dlclark/regexp2"
+
 	"github.com/noelbennettz/imail/db"
 	"github.com/noelbennettz/imail/dto"
 	"github.com/noelbennettz/imail/dto/response"
 	"github.com/noelbennettz/imail/i18n"
 	"github.com/noelbennettz/imail/models"
 	"github.com/noelbennettz/imail/services/rule"
+	"github.com/noelbennettz/imail/services/rule/match"
 	"github.com/noelbennettz/imail/utils/address"
 	"github.com/noelbennettz/imail/utils/array"
 	"github.com/noelbennettz/imail/utils/context"
@@ -48,8 +51,23 @@ func UpsertRule(ctx *context.Context, w http.ResponseWriter, req *http.Request) 
 	}
 
 	for _, r := range data.Rules {
-		if !array.InArray(r.Field, []string{"From", "Subject", "To", "Cc", "Text", "Html", "Content"}) {
+		if r == nil || !array.InArray(r.Field, []string{"From", "Subject", "To", "Cc", "Text", "Html", "Content"}) {
 			response.NewErrorResponse(response.ParamsError, "ParamsError error", "params error! Rule Field Error!").FPrint(w)
+			return
+		}
+		switch r.Type {
+		case match.RuleTypeRegex:
+			if len(r.Rule) > 1024 {
+				response.NewErrorResponse(response.ParamsError, "ParamsError error", "regex is too long").FPrint(w)
+				return
+			}
+			if _, err := regexp2.Compile(r.Rule, 0); err != nil {
+				response.NewErrorResponse(response.ParamsError, "ParamsError error", "invalid regex").FPrint(w)
+				return
+			}
+		case match.RuleTypeContains, match.RuleTypeEq:
+		default:
+			response.NewErrorResponse(response.ParamsError, "ParamsError error", "params error! Rule Type Error!").FPrint(w)
 			return
 		}
 	}

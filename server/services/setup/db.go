@@ -1,6 +1,7 @@
 package setup
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/noelbennettz/imail/config"
@@ -39,13 +40,15 @@ func GetAdminPassword(ctx *context.Context) (string, error) {
 	return "", nil
 }
 
+var setupAccountPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$`)
+
 func SetAdminPassword(ctx *context.Context, account, pwd string) error {
 	account = strings.TrimSpace(account)
-	if account == "" || len(pwd) < 8 {
-		return errors.New("account and a password of at least 8 characters are required")
+	if !setupAccountPattern.MatchString(account) {
+		return errors.New("account must be 1-20 letters, digits, dots, underscores or hyphens")
 	}
-	if strings.ContainsAny(account, "@ \t\r\n/\\") {
-		return errors.New("account must not contain @ or whitespace")
+	if len(pwd) < 8 || len(pwd) > 1024 {
+		return errors.New("password must be 8-1024 characters")
 	}
 	encodePwd := password.Encode(pwd)
 

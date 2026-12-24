@@ -16,7 +16,8 @@ import (
 )
 
 type modifyPasswordRequest struct {
-	Password string `json:"password"`
+	OldPassword string `json:"old_password"`
+	Password    string `json:"password"`
 }
 
 func ModifyPassword(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
@@ -27,14 +28,30 @@ func ModifyPassword(ctx *context.Context, w http.ResponseWriter, req *http.Reque
 	var retData modifyPasswordRequest
 	err = json.Unmarshal(reqBytes, &retData)
 	if err != nil {
-		log.Errorf("%+v", err)
+		response.NewErrorResponse(response.ParamsError, "params error", "").FPrint(w)
+		return
+	}
+
+	if retData.Password == "" || len(retData.Password) < 8 || len(retData.Password) > 1024 {
+		response.NewErrorResponse(response.ParamsError, "Password must be between 8 and 1024 characters", "").FPrint(w)
+		return
+	}
+	if retData.OldPassword == "" || len(retData.OldPassword) > 1024 {
+		response.NewErrorResponse(response.ParamsError, "Current password is required", "").FPrint(w)
+		return
+	}
+	var current models.User
+	found, loadErr := db.Instance.ID(ctx.UserID).Get(&current)
+	if loadErr != nil || !found {
+		response.NewErrorResponse(response.ServerError, i18n.GetText(ctx.Lang, "unknowError"), "").FPrint(w)
+		return
+	}
+	if valid, _ := password.Verify(retData.OldPassword, current.Password); !valid {
+		response.NewErrorResponse(response.ParamsError, "Current password is incorrect", "").FPrint(w)
+		return
 	}
 
 	if retData.Password != "" {
-		if len(retData.Password) < 8 {
-			response.NewErrorResponse(response.ParamsError, "Password must be at least 8 characters", "").FPrint(w)
-			return
-		}
 		encodePwd := password.Encode(retData.Password)
 
 		_, err := db.Instance.Table("user").Where("id=?", ctx.UserID).Incr("auth_version").Update(map[string]interface{}{"password": encodePwd})
@@ -59,6 +76,10 @@ func ModifyPassword(ctx *context.Context, w http.ResponseWriter, req *http.Reque
 // answer to "I left a laptop signed in", and it also invalidates a copied
 // cookie because the token is rotated.
 func SignOutEverywhere(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodPost {
+		response.NewErrorResponse(response.ParamsError, "use POST", "").FPrint(w)
+		return
+	}
 	var user models.User
 	found, err := db.Instance.ID(ctx.UserID).Get(&user)
 	if err != nil || !found {

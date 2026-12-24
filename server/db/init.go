@@ -2,6 +2,8 @@ package db
 
 import (
 	"fmt"
+	"os"
+	"strings"
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -52,6 +54,7 @@ func Init(version string) error {
 	Instance.ShowSQL(config.Instance.LogLevel == "debug")
 	// Sync table schemas
 	syncTables()
+	secureSQLiteFile(config.Instance.DbType, config.Instance.DbDSN)
 
 	// Migrate historical data
 	fixHistoryData()
@@ -190,4 +193,26 @@ func fixHistoryData() {
 		}
 	}
 	log.Infof("Sync History Data Finished. Num: %d", len(emails))
+}
+
+// secureSQLiteFile keeps a newly created SQLite database unreadable to other
+// local users. The config directory is also tightened to 0700; this covers a
+// database path outside it as well.
+func secureSQLiteFile(dbType, dsn string) {
+	if dbType != config.DBTypeSQLite {
+		return
+	}
+	path := dsn
+	if i := strings.IndexByte(path, '?'); i >= 0 {
+		path = path[:i]
+	}
+	path = strings.TrimPrefix(path, "file:")
+	if path == "" || path == ":memory:" {
+		return
+	}
+	if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+		if err := os.Chmod(path, 0o600); err != nil {
+			log.Warnf("Could not restrict SQLite database permissions: %v", err)
+		}
+	}
 }

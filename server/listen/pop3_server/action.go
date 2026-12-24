@@ -153,6 +153,9 @@ func (a action) Pass(session *gopop.Session, pwd string) error {
 	} else if len(config.Instance.Domains) > 1 {
 		return errors2.New("specify the mailbox domain with @")
 	}
+	if requestedDomain != "" && !array.InArray(requestedDomain, config.Instance.Domains) {
+		return errors2.New("password error")
+	}
 
 	var user models.User
 	_, err := db.Instance.Where("account =? and disabled = 0", account).Get(&user)
@@ -166,6 +169,8 @@ func (a action) Pass(session *gopop.Session, pwd string) error {
 		} else if needsRehash {
 			_, _ = db.Instance.Table(&models.User{}).ID(user.ID).Cols("password").Update(map[string]interface{}{"password": password.Encode(pwd)})
 		}
+	} else {
+		password.VerifyDummy(pwd)
 	}
 
 	if user.ID > 0 {
@@ -280,7 +285,7 @@ func (a action) Retr(session *gopop.Session, id int64) (string, int64, error) {
 	}
 
 	ret := parsemail.NewEmailFromModel(email.Email).BuildBytes(session.Ctx.(*context.Context), false)
-	log.WithContext(session.Ctx).Debugf("Retr \n %+v", string(ret))
+	log.WithContext(session.Ctx).Debugf("POP3 RETR message %d size %d", id, len(ret))
 	return string(ret), cast.ToInt64(len(ret)), nil
 }
 
@@ -329,7 +334,7 @@ func (a action) Top(session *gopop.Session, id int64, n int) (string, error) {
 	}
 
 	lines := array.Join(res[0:headerEndLine+n+1], "\n")
-	log.WithContext(session.Ctx).Debugf("Top \n %+v", lines)
+	log.WithContext(session.Ctx).Debugf("POP3 TOP message %d lines %d", id, n)
 	return lines, nil
 }
 
