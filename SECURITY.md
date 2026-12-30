@@ -3,7 +3,7 @@
 iMail is a self-hosted mail server: it speaks SMTP, submission, SMTPS, IMAP,
 POP3 and POP3S, serves a web mailbox and an administration console from one Go
 binary, and keeps configuration, database, DKIM key and TLS material in a single
-`config/` volume. That makes it a worthwhile target, and reports are welcome.
+`config/` volume. Reports are welcome.
 
 ## Supported versions
 
@@ -23,16 +23,16 @@ If that form is not available, open a normal issue whose title is exactly
 details, the affected endpoints, the reproduction steps or the impact. A
 maintainer will open a private channel in the issue and continue there.
 
-Please do not open a public issue with the details, and do not test against
+Do not open a public issue with technical details, and do not test against
 deployments you do not own.
 
 ## What to expect
 
-There is no response-time guarantee: this is a volunteer-maintained project
+There is no response-time guarantee: the project is maintained by volunteers
 without a support contract or a security team on call. Reports are read and
 answered in the order they arrive. A report that includes the affected version
-or commit, a reproduction on a fresh deployment, and the impact you observed is
-much easier to act on, and therefore usually fixed sooner.
+or commit, a reproduction on a fresh deployment, and the observed impact is
+easier to reproduce and fix.
 
 ## In scope
 

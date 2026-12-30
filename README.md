@@ -11,14 +11,15 @@
 iMail is a mail server for one or more domains you control. One Go binary
 serves SMTP, submission, SMTPS, IMAPS, POP3 and POP3S, a Material 3 web mailbox
 and an administration console; the Vue client is embedded, so a deployment
-needs no nginx, PHP, Node.js runtime or external asset CDN.
+needs no separate web server, PHP runtime, front-end runtime or external asset
+CDN.
 
 Configuration, the database, the DKIM key and the TLS certificates all live in
 one `config/` directory, so a backup is a directory copy. SQLite is the
 default; MySQL and PostgreSQL are supported for larger deployments.
 
-iMail is licensed under AGPL-3.0. **Status: beta** — incompatible changes
-between versions are possible, so back up `config/` before you upgrade. A `v*`
+iMail is licensed under AGPL-3.0. **Status: beta.** Incompatible changes
+between versions are possible; back up `config/` before you upgrade. A `v*`
 tag produces a signed, attested release; the `cosign verify` commands are in
 [Releases, signatures and SBOMs](DOCS.md#releases-signatures-and-sboms).
 
@@ -50,8 +51,8 @@ docker compose -f docker-compose.ghcr.yml up -d
 docker compose -f docker-compose.ghcr.yml logs -f imail
 ```
 
-To build from this checkout instead — this compiles the frontend and the
-binary, stays silent for several minutes and needs more memory than a 1 GB VPS
+To build from this checkout instead: this compiles the frontend and the
+binary, stays silent for several minutes, and needs more memory than a 1 GB VPS
 comfortably has:
 
 ```bash

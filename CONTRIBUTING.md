@@ -1,8 +1,8 @@
 # Contributing to iMail
 
-Thanks for taking the time to send a patch. This project is small and reviewed
-by one person in their spare time, so a focused change with tests and a clear
-commit message goes a long way.
+Patches are welcome. The project is small and reviewed by one person in their
+spare time; a focused change with tests and a clear commit message is easier to
+review.
 
 ## What lives where
 
@@ -84,7 +84,7 @@ The sign-off must use the same name and email as the commit author. By adding it
 you certify that you wrote the change, or that you have the right to submit it
 under the project licence (AGPL-3.0).
 
-Missed one? Fix it before the pull request is merged:
+If a commit is missing its sign-off, fix it before the pull request is merged:
 
 ```bash
 git commit --amend -s                       # the last commit
@@ -116,4 +116,4 @@ scripts/check-dco.sh origin/main HEAD
   front-end dependencies. If the check rejects a licence, the pull request is
   the place to discuss it.
 - No telemetry, no external network calls at build or run time, and no assets
-  loaded from a CDN — the client is served entirely from the binary.
+  loaded from a CDN; the client is served entirely from the binary.

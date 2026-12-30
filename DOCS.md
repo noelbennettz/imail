@@ -55,13 +55,13 @@ shortest install path; this file is the reference for everything else.
   import. See [Using the mailbox](#using-the-mailbox).
 - **Undo send.** After *Send* the message waits ten seconds in the outbound
   queue and *Undo* deletes it. The hold is capped at 60 seconds; once a worker
-  has started delivering to any recipient, the button refuses.
+  has started delivering to any recipient, the undo action is rejected.
 - **Token-scoped MCP and REST API.** Each account can opt in (off by default)
   and issue bearer tokens limited to chosen scopes for mailbox and profile
   operations. The MCP endpoint and the REST dispatcher share one operation
   layer with the web client; an administrator can hide the option and reject
   all tokens server-wide. See [MCP and API access](#mcp-and-api-access).
-- **Seven UI languages** — English, Arabic, Spanish, French, Russian and
+- **Seven UI languages**: English, Arabic, Spanish, French, Russian and
   Simplified Chinese (the six official languages of the United Nations) plus
   Traditional Chinese. Fonts and assets are served from the binary.
 - **SQLite by default**, with MySQL and PostgreSQL support for larger
@@ -83,15 +83,15 @@ does instead.
 - **No content scoring, no learning filter, no antivirus.** The inbound check is
   the list in [Junk mail](#junk-mail): the owner's allow/block entry, a spoofed
   local domain, and the sender domain's DMARC policy combined with the SPF and
-  DKIM results. For content filters or attachment scanning, put rspamd or a
-  comparable filter in front of port 25 and let iMail accept what it forwards.
+  DKIM results. For content filters or attachment scanning, put a content filter
+  in front of port 25 and let iMail accept what it forwards.
 - **No DMARC alignment computation.** DMARC asks whether SPF or DKIM covers the
   *From* domain. iMail treats "SPF passed or DKIM passed" as a pass, so a
   message authenticated for a domain it does not send for is not caught.
   Alignment needs the authentication result per identifier, which the parser
   does not keep.
-- **No labels.** A message lives in exactly one folder, as IMAP expects. Use
-  folders and rules instead of Gmail-style multi-label views.
+- **No labels.** A message lives in exactly one folder, as IMAP expects;
+  folders and rules replace multi-label views.
 - **No calendar, contacts, CalDAV or CardDAV.** No card or calendar data is
   stored, so there is nothing to sync; run a separate server for those.
 - **No PGP or S/MIME.** End-to-end encryption belongs in the client, which can
@@ -121,9 +121,9 @@ does instead.
 
 ## Installation
 
-The requirements — Docker with Compose, or Go 1.24 or newer; a public IPv4
+The requirements (Docker with Compose, or Go 1.24 or newer; a public IPv4
 and/or IPv6 address; a domain with DNS control; the inbound and outbound ports;
-port 80 for ACME — are listed in [README.md](README.md#requirements). This
+port 80 for ACME) are listed in [README.md](README.md#requirements). This
 section covers the supported deployments.
 
 ### Build locally with Docker Compose
@@ -315,9 +315,9 @@ destination over IPv4.
 
 IPv6-only and IPv4-only hosts are supported. If `config.json` requests a family
 the host cannot bind, the server uses the available one at startup and logs a
-warning. Everything after that — the listeners, the loopback readiness probe and
-the A/AAAA guidance on the DNS page — uses the effective family; only the
-container healthcheck probes both loopbacks. A host that cannot reach one family
+warning. The listeners, the loopback readiness probe and the A/AAAA guidance on
+the DNS page then use the effective family; only the container healthcheck probes
+both loopbacks. A host that cannot reach one family
 cannot deliver to a destination that exists only on that family: the attempt
 fails with a temporary error and the next MX is tried.
 
@@ -338,8 +338,8 @@ fails with a temporary error and the next MX is tried.
 Mail listeners always use the configured certificates. The web domain and all
 mail hostnames must be present in the certificate’s SAN list. If you use a
 reverse proxy for the web UI, either preserve the original hostname and SNI or
-add the public hostname to `serverHostnames`; do not disable SNI validation
-unless you fully understand the exposure.
+add the public hostname to `serverHostnames`. Keep SNI validation on; disabling
+it exposes the deployment.
 
 
 ## Delivery and retries
@@ -374,7 +374,7 @@ the outstanding recipients.
   *failed* (with the last error) when a domain finally gave up. Every attempt is
   logged with the queue id, the message id and the recipients.
 - **Outbox panel**: the Security page under Administration shows the number of
-  waiting and finally failed queue rows — one per recipient — and lets an
+  waiting and finally failed queue rows, one per recipient, and lets an
   administrator inspect them. The list is paged and shows the recipients, the
   attempt count, the last error and the last update. A **failed** row can be
   retried (it goes back to the queue at once and its 72-hour retry window
@@ -392,7 +392,7 @@ the outstanding recipients.
   short lease in a conditional update, so two concurrent deliveries of the same
   row cannot happen.
 - **Local mailboxes** are queued like any other recipient, and the worker writes
-  the recipient's copy directly into the database — no MX lookup and no SMTP
+  the recipient's copy directly into the database, with no MX lookup and no SMTP
   connection, so local delivery does not depend on port 25 or on the domain's MX
   record. A crash after the commit therefore cannot lose the local copy.
 - **Rule-based forwarding** is queued as well: the forwarded message and its
@@ -416,9 +416,9 @@ the outstanding recipients.
   `(state, update_time)`, so it does not scan the table.
 - **Bounce scope**: a delivery status notification goes only to a sender on this
   server, as described above. For bounces to remote senders, or for
-  per-recipient delivery reports, put a real MTA (Postfix, Exim) or a relay in
-  front; iMail then delivers what that MTA hands it and queues only the remote
-  recipients.
+  per-recipient delivery reports, put a full mail transfer agent or a relay in
+  front; iMail then delivers what that server hands it and queues only the
+  remote recipients.
 
 
 ## Using the mailbox
@@ -437,13 +437,13 @@ The mailbox supports:
   name; attachment names are not searched.
 - Conversation mode: replies are joined by the `In-Reply-To`/`References`
   headers, so a reply sent under a new subject still belongs to its thread. When
-  a message carries no such header — older mail, or a client that omits it — the
+  a message carries no such header (older mail, or a client that omits it), the
   group falls back to subject normalization across `Re:`, `Fwd:`, localized
   reply/forward prefixes and multiple folders.
 - Compose: the **To**, **Cc** and **Bcc** fields suggest addresses from the
-  mailbox's own history — senders of received mail and recipients of sent mail,
+  mailbox's own history: senders of received mail and recipients of sent mail,
   most recent first, matched on address and display name. There is no address
-  book yet, so a typo-free new address has to be typed once.
+  book; a new address must be typed once.
 - Signature: set in **Settings → Security**, appended as plain text (newlines
   preserved) to a new message only. A reply, a forward and a restored draft keep
   the body they already have.
@@ -456,7 +456,7 @@ The mailbox supports:
   to load the next page.
 - Per-message actions under the date: **View source**, **Mark as unread**,
   **Download .eml**, **Print** and **Delete this message**. **View source**
-  shows the stored original message, headers and body, when iMail has it — which
+  shows the stored original message, headers and body, when iMail has it, which
   is the case for mail received over SMTP. For sent messages and rows without
   stored data, it shows a reconstructed view. **Download .eml** uses the same
   stored source, and rebuilds a minimal message when only the parsed columns are
@@ -466,8 +466,8 @@ The mailbox supports:
   set a per-mailbox flag. The **Starred** entry in the sidebar is a view, not a
   folder — it shows starred mail from every folder and never moves a message.
 - Export and import: the folder settings have an export button per custom folder,
-  which downloads the folder as mbox (the format Thunderbird, `mutt` and `mb2md`
-  read), and an import control that stores `.eml` files in a chosen folder. The
+  which downloads the folder as mbox, a standard mailbox format, and an import
+  control that stores `.eml` files in a chosen folder. The
   export streams and quotes lines that start with `From ` (mboxrd), so a body
   line is not mistaken for the start of the next message. Import goes through the
   same parser as inbound SMTP and keeps the original bytes and thread chain.
@@ -491,16 +491,16 @@ usage; include the database in backups and monitor free space.
 
 ### Junk mail
 
-A message is moved to Junk by an inbound check that is short enough to explain:
+An inbound check moves a message to Junk by three rules:
 
-- **You blocked the sender.** The *Report spam* button moves the message to Junk
-  and records the sender in `sender_list` for your mailbox only.
-- **It spoofs your own domain.** A message claiming to come from one of your
-  domains that fails SPF is junk, whatever its content.
-- **The sender's domain asks for it.** If `_dmarc.<domain>` publishes
-  `p=reject` or `p=quarantine` and both the SPF and DKIM checks fail, the message
-  is junk. Mail from a domain with no DMARC record is not moved, but a
-  double failure is still recorded.
+- **Owner block list.** The *Report spam* button moves the message to Junk and
+  records the sender in `sender_list` for your mailbox only.
+- **Spoofed local domain.** A message claiming to come from one of your domains
+  that fails SPF is junk, whatever its content.
+- **Sender domain DMARC policy.** If `_dmarc.<domain>` publishes `p=reject` or
+  `p=quarantine` and both the SPF and DKIM checks fail, the message is junk. Mail
+  from a domain with no DMARC record is not moved, but a double failure is still
+  recorded.
 
 The message view shows a banner in Junk with the reason, and *Not spam* moves the
 message back to the Inbox and records an allowance for that sender. The
@@ -525,9 +525,9 @@ settings icon. The page is split into personal settings and administration.
   the mailbox by bumping the credential version; the button rotates this
   session's token too, so a copied cookie stops working as well.
 - **Display name and signature** — the owner edits their own display name (up to
-  64 characters, so a full name fits) and a plain-text signature. The signature
-  is stored as text and turned into simple HTML only when it is inserted into a
-  new message, so what the box shows after a reload is what was typed.
+  64 characters) and a plain-text signature. The signature is stored as text and
+  converted to simple HTML only when inserted into a new message, so the settings
+  box shows the stored text after a reload.
 - **MCP / API** — opt in for this account (off by default), then create bearer
   tokens with chosen scopes and an optional expiry. The tab disappears for
   every user when an administrator turns the server-wide switch off. See
@@ -575,9 +575,6 @@ settings icon. The page is split into personal settings and administration.
   - **Upload** — paste or select a PEM certificate and private key.
   Shared certificates are marked as such; domains without their own
   certificate fall back to the shared one.
-
-The administration console is intentionally small. There is no plugin or hook
-system; all state is in the configuration file and database described below.
 
 ## MCP and API access
 
@@ -749,8 +746,8 @@ Notes:
   never shadows one, and a disabled mailbox is skipped. Without a catch-all, mail
   for an unknown recipient is dropped or handed to the administrator according to
   `spamFilterLevel`.
-- The owner of an alias may send from it — from the webmail and over SMTP
-  submission — because the alias belongs to the mailbox it delivers to. The
+- The owner of an alias may send from it in the webmail and over SMTP
+  submission because the alias belongs to the mailbox it delivers to. The
   server signs with the hosted DKIM key under the sender domain's `d=` name (the
   same public key is published for every configured domain), so SPF and DKIM
   stay aligned. Nobody else may use it as a sender address.
@@ -788,9 +785,9 @@ the variable commented in place.
 | `healthcheck` | Probes `/api/ping` on `127.0.0.1` and then `[::1]`, so a container with no IPv4 loopback still reports healthy |
 | `image` / `build` | Pull `ghcr.io/noelbennettz/imail:latest`, or build from this checkout with `VERSION: internal` as the build argument |
 
-The container's own network is a plain bridge and needs no IPv6 of its own:
-listeners are published on the host, and the address family a listener uses is
-chosen by `listenMode` in `config.json`, not by Docker.
+The container's network is a bridge and needs no IPv6 of its own: listeners are
+published on the host, and `listenMode` in `config.json` selects the address
+family a listener uses, not Docker.
 
 ```yaml
 services:
@@ -816,7 +813,7 @@ configuration, SQLite database, DKIM key and TLS material. Keep that volume on
 persistent storage.
 
 The container health check calls `/api/ping`, which returns HTTP 200 with
-`{"data":"pong"}` whenever the HTTP listener is up — including during setup,
+`{"data":"pong"}` whenever the HTTP listener is up, including during setup
 before the wizard is finished. A passing probe therefore only proves that the
 HTTP listener answered. If the container is healthy but mail is not working,
 check the mail listener logs and the host firewall.
@@ -900,7 +897,7 @@ docker compose start imail
 ```
 
 For a live SQLite backup, use SQLite’s `.backup` command or copy while writes
-are stopped; do not copy a database mid-write and expect a reliable restore.
+are stopped; copying a database mid-write does not produce a reliable restore.
 The backup must include:
 
 - `config/config.json`
@@ -956,7 +953,7 @@ scope is in [SECURITY.md](SECURITY.md). The list below is what the code does.
   block an administrator's login.
 - There is deliberately no server-wide ceiling that refuses attempts: a
   distributed spray must not be able to shut legitimate logins out. Password
-  hashing is bounded instead — at most four PBKDF2 verifications run at the same
+  hashing is bounded instead: at most four PBKDF2 verifications run at the same
   time, so a spray can delay a correct login but never make it fail. Failures are
   counted globally and produce one warning line per minute when 100 are reached;
   that counter is for alerting only and never blocks anyone. The in-memory table
@@ -1002,7 +999,7 @@ scope is in [SECURITY.md](SECURITY.md). The list below is what the code does.
 
 ## Troubleshooting
 
-### I can log in but cannot send or receive mail
+### Cannot send or receive mail
 
 Check the provider’s outbound TCP 25 policy first. Many VPS providers block 25
 until you request an unblock. Then verify:
@@ -1046,7 +1043,7 @@ This is expected with more than one configured domain. Use the full address
 (`alice@example.com`). With one domain, either the bare account or the full
 address works. New passwords shorter than 8 characters are rejected.
 
-### Times look shifted
+### Timestamps are shifted
 
 iMail stores UTC and the browser converts timestamps to the device timezone, so
 check the client's timezone first. A database whose rows were written by a build

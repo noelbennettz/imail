@@ -30,7 +30,7 @@ services:
       - "110:110"     # POP3, STLS required before authentication
       # HTTP and HTTPS can be bound to the loopback when a TLS proxy terminates
       # TLS in front of iMail - set httpsEnabled to 2 in config.json first, so
-      # iMail does not redirect to an HTTPS port it no longer serves. ACME
+      # iMail does not redirect to an HTTPS port it does not serve. ACME
       # HTTP-01 needs port 80 reachable from the internet, so use DNS-01 or an
       # uploaded certificate in that setup.
       # - "127.0.0.1:80:80"
@@ -42,7 +42,7 @@ services:
       # Everything persistent: config.json, the SQLite database, the DKIM key
       # and TLS material. Back this directory up; it is the whole server state.
       - ./config:/work/config
-      # A named volume works too, but a directory is one `cp` away from a backup.
+      # A named volume works too; a host directory is easier to back up.
 
     environment:
       # Accepted for compatibility; iMail pins the process zone to UTC itself,
